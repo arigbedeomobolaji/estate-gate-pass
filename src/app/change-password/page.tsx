@@ -6,12 +6,51 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
+// Defined outside the component so React never re-mounts it on re-render
+function PwdInput({ id, label, value, onChange, showPwd, onToggle, autoComplete, minLength }: {
+  id: string;
+  label: React.ReactNode;
+  value: string;
+  onChange: (v: string) => void;
+  showPwd: boolean;
+  onToggle: () => void;
+  autoComplete?: string;
+  minLength?: number;
+}) {
+  return (
+    <div>
+      <Label htmlFor={id}>{label}</Label>
+      <div className="relative">
+        <Input
+          id={id}
+          type={showPwd ? 'text' : 'password'}
+          value={value}
+          onChange={e => onChange(e.target.value)}
+          autoComplete={autoComplete}
+          minLength={minLength}
+          required
+          className="pr-11"
+        />
+        <button
+          type="button"
+          onClick={onToggle}
+          className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-lg transition-colors hover:bg-muted"
+          style={{ color: 'var(--muted-foreground)' }}
+        >
+          {showPwd ? <EyeOff size={15} /> : <Eye size={15} />}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function ChangePassword() {
   const r = useRouter();
   const [f, setF] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
   const [show, setShow] = useState({ cur: false, nw: false, cf: false });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+
   const set = (k: string, v: string) => setF(x => ({ ...x, [k]: v }));
   const tog = (k: keyof typeof show) => setShow(x => ({ ...x, [k]: !x[k] }));
 
@@ -31,27 +70,6 @@ export default function ChangePassword() {
     r.push(data.role === 'RESIDENT' ? '/resident' : data.role === 'GUARD' ? '/guard' : '/admin');
     r.refresh();
   }
-
-  const PwdInput = ({ id, label, val, k, showKey }: { id: string; label: React.ReactNode; val: string; k: string; showKey: keyof typeof show }) => (
-    <div>
-      <Label htmlFor={id}>{label}</Label>
-      <div className="relative">
-        <Input
-          id={id}
-          type={show[showKey] ? 'text' : 'password'}
-          value={val}
-          onChange={e => set(k, e.target.value)}
-          autoComplete={k === 'currentPassword' ? 'current-password' : 'new-password'}
-          minLength={k !== 'currentPassword' ? 8 : undefined}
-          required
-          className="pr-10"
-        />
-        <button type="button" onClick={() => tog(showKey)} className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded" style={{ color: 'var(--muted-foreground)' }}>
-          {show[showKey] ? <EyeOff size={15} /> : <Eye size={15} />}
-        </button>
-      </div>
-    </div>
-  );
 
   return (
     <main className="min-h-screen flex items-center justify-center p-6" style={{ background: 'var(--background)' }}>
@@ -80,9 +98,24 @@ export default function ChangePassword() {
             </p>
 
             <form onSubmit={submit} className="flex flex-col gap-4">
-              <PwdInput id="cur" label="Current (temporary) password" val={f.currentPassword} k="currentPassword" showKey="cur" />
-              <PwdInput id="nw" label={<>New password <span className="font-normal text-muted-foreground">(min 8 chars)</span></>} val={f.newPassword} k="newPassword" showKey="nw" />
-              <PwdInput id="cf" label="Confirm new password" val={f.confirmPassword} k="confirmPassword" showKey="cf" />
+              <PwdInput
+                id="cur" label="Current (temporary) password"
+                value={f.currentPassword} onChange={v => set('currentPassword', v)}
+                showPwd={show.cur} onToggle={() => tog('cur')}
+                autoComplete="current-password"
+              />
+              <PwdInput
+                id="nw" label={<>New password <span className="font-normal" style={{ color: 'var(--muted-foreground)' }}>(min 8 chars)</span></>}
+                value={f.newPassword} onChange={v => set('newPassword', v)}
+                showPwd={show.nw} onToggle={() => tog('nw')}
+                autoComplete="new-password" minLength={8}
+              />
+              <PwdInput
+                id="cf" label="Confirm new password"
+                value={f.confirmPassword} onChange={v => set('confirmPassword', v)}
+                showPwd={show.cf} onToggle={() => tog('cf')}
+                autoComplete="new-password"
+              />
 
               {error && (
                 <div className="rounded-lg px-3 py-2.5 text-sm" style={{ background: 'oklch(0.577 0.245 27.325 / 0.08)', color: 'var(--danger)', border: '1px solid oklch(0.577 0.245 27.325 / 0.2)' }}>

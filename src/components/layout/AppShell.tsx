@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import Sidebar from './Sidebar';
 import Topbar from './Topbar';
+import PwaInstall from '@/components/PwaInstall';
 import type { User } from '@/lib/types';
 import { WifiOff } from 'lucide-react';
 
@@ -36,6 +37,7 @@ export default function AppShell({ user, title = 'NAF Base Access Control', chil
         )}
         <Topbar title={title} onMenuClick={() => setSidebarOpen(true)} user={user} />
         <main className="flex-1 overflow-auto p-6">
+          <PwaInstall />
           {children}
         </main>
       </div>

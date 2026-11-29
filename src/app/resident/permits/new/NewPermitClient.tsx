@@ -30,6 +30,23 @@ async function resizePhoto(file: File): Promise<string> {
   });
 }
 
+// Defined outside the component so React never re-mounts it on re-render
+function Section({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style={{ background: 'oklch(0.38 0.28 265 / 0.1)', color: 'var(--afit-navy)' }}>
+            {icon}
+          </div>
+          <CardTitle>{title}</CardTitle>
+        </div>
+      </CardHeader>
+      <CardContent>{children}</CardContent>
+    </Card>
+  );
+}
+
 export default function NewPermitClient() {
   const r = useRouter();
   const photoRef = useRef<HTMLInputElement>(null);
@@ -104,20 +121,6 @@ export default function NewPermitClient() {
   }
 
   const isExtended = chargeInfo?.category === 'EXTENDED';
-
-  const Section = ({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) => (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style={{ background: 'oklch(0.38 0.28 265 / 0.1)', color: 'var(--afit-navy)' }}>
-            {icon}
-          </div>
-          <CardTitle>{title}</CardTitle>
-        </div>
-      </CardHeader>
-      <CardContent>{children}</CardContent>
-    </Card>
-  );
 
   return (
     <form onSubmit={submit} className="max-w-2xl flex flex-col gap-5">
