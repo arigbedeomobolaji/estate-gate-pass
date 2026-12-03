@@ -69,6 +69,7 @@ export default async function PermitPage({ params }: { params: Promise<{ id: str
               <img
                 src={p.visitorPhotoUrl}
                 alt={`Photo of ${p.visitor.fullName}`}
+                crossOrigin="anonymous"
                 className="w-12 h-12 rounded-xl object-cover shrink-0"
                 style={{ border: '2px solid oklch(1 0 0 / 0.2)' }}
               />
