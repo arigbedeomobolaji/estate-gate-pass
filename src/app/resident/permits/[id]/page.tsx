@@ -5,6 +5,7 @@ import PageHeader from '@/components/PageHeader';
 import Badge from '@/components/ui/Badge';
 import QRCode from 'qrcode';
 import { fetchPermits } from '@/lib/data';
+import PermitActions from './PermitActions';
 
 export default async function PermitPage({ params }: { params: Promise<{ id: string }> }) {
   const u = await getSession();
@@ -35,15 +36,33 @@ export default async function PermitPage({ params }: { params: Promise<{ id: str
 
   return (
     <AppShell user={u} title="Permit Details">
-      <PageHeader
-        title={p.visitor.fullName}
-        description="Visitor access permit"
-        backHref="/resident/permits"
-        backLabel="My Permits"
-      />
+      {/* Print-only styles */}
+      <style dangerouslySetInnerHTML={{ __html: `
+        @media print {
+          body * { visibility: hidden; }
+          #permit-card, #permit-card * { visibility: visible; }
+          #permit-card {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%;
+            padding: 32px;
+            box-shadow: none !important;
+          }
+          .no-print { display: none !important; }
+        }
+      `}} />
+
+      <div className="no-print">
+        <PageHeader
+          title={p.visitor.fullName}
+          description="Visitor access permit"
+          backHref="/resident/permits"
+          backLabel="My Permits"
+        />
+      </div>
 
       <div className="max-w-3xl">
-        <div className="rounded-2xl bg-white shadow-sm overflow-hidden" style={{ border: '1px solid var(--border)' }}>
+        <div id="permit-card" className="rounded-2xl bg-white shadow-sm overflow-hidden" style={{ border: '1px solid var(--border)' }}>
           {/* Header strip */}
           <div className="px-6 py-4 flex items-center gap-3" style={{ background: 'var(--sidebar)', borderBottom: '1px solid oklch(1 0 0 / 0.08)' }}>
             {p.visitorPhotoUrl && (
@@ -96,6 +115,18 @@ export default async function PermitPage({ params }: { params: Promise<{ id: str
             </div>
           </div>
         </div>
+
+        {/* Share / Download actions */}
+        <PermitActions
+          permitNumber={p.permitNumber}
+          visitorName={p.visitor.fullName}
+          visitorPhone={p.visitor.phone}
+          residentName={p.resident.fullName}
+          houseNumber={p.resident.houseNumber}
+          purpose={p.purpose}
+          dateRange={dateRange}
+          timeWindow={`${p.startTime}–${p.endTime}`}
+        />
       </div>
     </AppShell>
   );
