@@ -119,6 +119,7 @@ export default async function PermitPage({ params }: { params: Promise<{ id: str
 
         {/* Share / Download actions */}
         <PermitActions
+          permitId={p.id}
           permitNumber={p.permitNumber}
           visitorName={p.visitor.fullName}
           visitorPhone={p.visitor.phone}
