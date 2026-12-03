@@ -57,6 +57,30 @@ enum AuditAction {
   CHANGE_PASSWORD
   CREATE_USER
   BULK_CREATE_USERS
+  REGISTER_DEPENDENT
+  APPROVE_DEPENDENT
+  REVOKE_DEPENDENT
+  RENEW_DEPENDENT
+  DEPENDENT_ENTRY
+  DEPENDENT_EXIT
+  CREATE_HOUSEHOLD_MEMBER
+  DEACTIVATE_HOUSEHOLD_MEMBER
+}
+
+enum DependentStatus {
+  PENDING
+  ACTIVE
+  EXPIRED
+  REVOKED
+}
+
+enum DependentRelationship {
+  SPOUSE
+  CHILD
+  SIBLING
+  PARENT
+  DOMESTIC_STAFF
+  OTHER
 }
 
 model User {
@@ -72,24 +96,30 @@ model User {
   active             Boolean            @default(true)
   createdAt          DateTime           @default(now())
   updatedAt          DateTime           @updatedAt
-  resident           Resident?
-  guard              Guard?
-  auditLogs          AuditLog[]
-  notifications      Notification[]
-  pushSubscriptions  PushSubscription[]
+  resident              Resident?
+  guard                 Guard?
+  auditLogs             AuditLog[]
+  notifications         Notification[]
+  pushSubscriptions     PushSubscription[]
+  approvedDependents    Dependent[]          @relation("DependentApprovals")
 }
 
 model Resident {
-  id          String   @id @default(cuid())
-  userId      String   @unique
-  houseNumber String
-  phone       String
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  permits     Permit[]
+  id                 String      @id @default(cuid())
+  userId             String      @unique
+  houseNumber        String
+  phone              String
+  linkedByResidentId String?
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+  user               User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  permits            Permit[]
+  dependents         Dependent[]
+  linkedByResident   Resident?   @relation("HouseholdMembers", fields: [linkedByResidentId], references: [id], onDelete: SetNull)
+  householdMembers   Resident[]  @relation("HouseholdMembers")
 
   @@index([houseNumber])
+  @@index([linkedByResidentId])
 }
 
 model Guard {
@@ -100,9 +130,10 @@ model Guard {
   updatedAt      DateTime   @updatedAt
   user           User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   assignedGate   Gate?      @relation(fields: [assignedGateId], references: [id], onDelete: SetNull)
-  entryVisits    Visit[]    @relation("entryGuard")
-  exitVisits     Visit[]    @relation("exitGuard")
-  audits         AuditLog[]
+  entryVisits       Visit[]          @relation("entryGuard")
+  exitVisits        Visit[]          @relation("exitGuard")
+  audits            AuditLog[]
+  dependentEntries  DependentEntry[]
 }
 
 model Gate {
@@ -112,9 +143,10 @@ model Gate {
   active      Boolean  @default(true)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
-  guards      Guard[]
-  entryVisits Visit[]  @relation("entryGate")
-  exitVisits  Visit[]  @relation("exitGate")
+  guards           Guard[]
+  entryVisits      Visit[]          @relation("entryGate")
+  exitVisits       Visit[]          @relation("exitGate")
+  dependentEntries DependentEntry[]
 }
 
 model Visitor {
@@ -243,4 +275,43 @@ model SystemSetting {
   key       String   @id
   value     String
   updatedAt DateTime @updatedAt
+}
+
+model Dependent {
+  id              String                @id @default(cuid())
+  passNumber      String                @unique
+  residentId      String
+  fullName        String
+  photoUrl        String?
+  relationship    DependentRelationship
+  phone           String
+  status          DependentStatus       @default(PENDING)
+  startDate       DateTime?
+  endDate         DateTime?
+  approvedById    String?
+  approvedAt      DateTime?
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+  resident        Resident              @relation(fields: [residentId], references: [id], onDelete: Cascade)
+  approvedBy      User?                 @relation("DependentApprovals", fields: [approvedById], references: [id], onDelete: SetNull)
+  entries         DependentEntry[]
+
+  @@index([residentId])
+  @@index([status])
+  @@index([fullName])
+}
+
+model DependentEntry {
+  id          String    @id @default(cuid())
+  dependentId String
+  gateId      String?
+  guardId     String?
+  entryAt     DateTime  @default(now())
+  exitAt      DateTime?
+  note        String?
+  dependent   Dependent @relation(fields: [dependentId], references: [id], onDelete: Cascade)
+  gate        Gate?     @relation(fields: [gateId], references: [id], onDelete: SetNull)
+  guard       Guard?    @relation(fields: [guardId], references: [id], onDelete: SetNull)
+
+  @@index([dependentId, entryAt])
 }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>SRS Checklist — NAF Base Access Control v1</title>
+<title>E2E Test Checklist — NAF Base Access Control v1</title>
 <style>
   :root {
     --navy: #1e3659;
@@ -58,6 +58,8 @@
   .search-box { flex: 1; min-width: 200px; max-width: 320px; }
   .search-box input { width: 100%; padding: 7px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; outline: none; transition: border-color 0.15s; }
   .search-box input:focus { border-color: var(--navy); box-shadow: 0 0 0 3px rgba(30,54,89,0.08); }
+  .import-btn { padding: 7px 14px; background: #059669; color: white; border: none; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; transition: opacity 0.15s; }
+  .import-btn:hover { opacity: 0.85; }
   .export-btn { margin-left: auto; padding: 7px 14px; background: var(--navy); color: white; border: none; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; transition: opacity 0.15s; }
   .export-btn:hover { opacity: 0.85; }
 
@@ -119,13 +121,13 @@
 <div class="header">
   <div class="header-top">
     <div>
-      <h1>SRS Functional Requirements Checklist</h1>
-      <p>NAF Base Access Control v1 &nbsp;·&nbsp; Last updated 2026-11-27</p>
+      <h1>E2E Test Checklist</h1>
+      <p>NAF Base Access Control v1 &nbsp;·&nbsp; Last updated 2026-12-02 &nbsp;·&nbsp; Each item is a concrete test scenario</p>
     </div>
     <div class="header-stats">
-      <div class="stat-pill done"><div class="num" id="count-done">—</div><div class="lbl">Done</div></div>
+      <div class="stat-pill done"><div class="num" id="count-done">—</div><div class="lbl">Passed</div></div>
       <div class="stat-pill partial"><div class="num" id="count-partial">—</div><div class="lbl">Partial</div></div>
-      <div class="stat-pill"><div class="num" id="count-verify">—</div><div class="lbl">Verify</div></div>
+      <div class="stat-pill"><div class="num" id="count-verify">—</div><div class="lbl">To Test</div></div>
       <div class="stat-pill missing"><div class="num" id="count-missing">—</div><div class="lbl">Missing</div></div>
     </div>
   </div>
@@ -136,14 +138,16 @@
 <div class="controls">
   <div class="filter-group">
     <button class="filter-btn active" data-filter="all">All</button>
-    <button class="filter-btn" data-filter="done">✅ Done</button>
+    <button class="filter-btn" data-filter="done">✅ Passed</button>
     <button class="filter-btn" data-filter="partial">⚠️ Partial</button>
-    <button class="filter-btn" data-filter="verify">🔍 Verify</button>
+    <button class="filter-btn" data-filter="verify">🔍 Needs Testing</button>
     <button class="filter-btn" data-filter="missing">❌ Missing</button>
   </div>
   <div class="search-box"><input type="text" id="search" placeholder="Search requirements…" /></div>
+  <button class="import-btn" onclick="triggerImport()">📥 Import E2E Results</button>
   <button class="export-btn" onclick="exportSummary()">⬇ Export Summary</button>
 </div>
+<input type="file" id="import-file" accept=".json" style="display:none" onchange="handleImportFile(event)">
 
 <div class="content" id="content"></div>
 <div id="toast"></div>
@@ -154,152 +158,175 @@ const SECTIONS = [
   {
     id: 's1', num: '4.1', title: 'Authentication & Session Management',
     items: [
-      { id:'FR-01', title:'Admin-only account provisioning', desc:'All user accounts SHALL be provisioned exclusively by the administrator. No self-registration is permitted.', status:'done' },
-      { id:'FR-02', title:'PERSONNEL login — Service Number or email', desc:'PERSONNEL users SHALL be able to log in with their Service Number or email address plus password.', status:'done' },
-      { id:'FR-03', title:'CIVILIAN login — email only', desc:'CIVILIAN users SHALL log in with their email address plus password (no Service Number).', status:'done' },
-      { id:'FR-04', title:'Forced password change on first login', desc:'On first login, every new account SHALL be forced to change their password before accessing any page. The system SHALL redirect to /change-password.', status:'done' },
-      { id:'FR-05', title:'No route access until password changed', desc:'Until the password is changed, the user SHALL NOT be able to access any other route.', status:'done' },
-      { id:'FR-06', title:'Sessions expire after 8 hours', desc:'Sessions SHALL expire after 8 hours of inactivity. (Verified: maxAge = 60×60×8 in auth.ts)', status:'done' },
-      { id:'FR-07', title:'Role-based redirect on login', desc:'The system SHALL redirect each role to its own dashboard — Resident → /resident, Guard → /guard, Admin → /admin.', status:'done' },
-      { id:'FR-08', title:'Secure HTTP-only session cookie', desc:'The system SHALL maintain a secure, HTTP-only session cookie.', status:'done' },
-      { id:'FR-09', title:'Admin resets any user password', desc:'The administrator SHALL be able to reset any user\'s password and re-trigger the forced change on next login.', status:'done' },
+      { id:'FR-01', title:'No self-registration endpoint', desc:'E2E TEST: Navigate to /login — confirm no "Register" or "Sign up" link exists. Attempt GET/POST /api/auth/register — expect 404. Only admin panel creates accounts.', status:'done' },
+      { id:'FR-02', title:'PERSONNEL login with Service Number', desc:'E2E TEST: Log in as a PERSONNEL resident using their Service Number (not email) + password → expect redirect to /resident dashboard without errors.', status:'done' },
+      { id:'FR-03', title:'PERSONNEL login with email', desc:'E2E TEST: Log in as the same PERSONNEL resident using their email + password → expect same /resident dashboard.', status:'done' },
+      { id:'FR-04', title:'CIVILIAN login — email only', desc:'E2E TEST: Log in as a CIVILIAN account with email + password → expect /resident. Confirm the login form does not show or accept a Service Number field for CIVILIAN accounts.', status:'done' },
+      { id:'FR-05', title:'Forced password change on first login', desc:'E2E TEST: Create a new resident via admin panel → log in with the temp password → expect immediate redirect to /change-password before seeing any other page.', status:'done' },
+      { id:'FR-06', title:'No route bypass during forced change', desc:'E2E TEST: While on /change-password (mustChangePassword = true), manually navigate to /resident/permits in the address bar → expect redirect back to /change-password.', status:'done' },
+      { id:'FR-07', title:'Session cookie is HttpOnly and Secure', desc:'E2E TEST: Log in → open DevTools → Application → Cookies → find the session cookie → confirm HttpOnly ✓ and Secure ✓ flags are set. Cookie should NOT be readable via document.cookie.', status:'verify' },
+      { id:'FR-08', title:'Sessions expire after 8 hours', desc:'E2E TEST: Inspect session cookie Max-Age in DevTools — confirm value is 28800 (8 × 3600). Full expiry test: set system clock forward 9h (or temporarily reduce maxAge to 10s in dev) → confirm session is dead and login is required.', status:'verify' },
+      { id:'FR-09', title:'Role-based redirect on login', desc:'E2E TEST: Log in as RESIDENT → lands on /resident. Log in as GUARD → lands on /guard. Log in as ADMIN → lands on /admin. Attempt to access /admin as a RESIDENT → expect redirect to /resident.', status:'done' },
+      { id:'FR-10', title:'Admin resets password + re-triggers forced change', desc:'E2E TEST: Admin → Users → find a resident → Reset Password → note new temp password. Log out. Log in as that resident with the temp password → expect /change-password prompt before dashboard.', status:'verify' },
     ]
   },
   {
     id: 's2', num: '4.2', title: 'Resident — Permit Creation',
     items: [
-      { id:'FR-10', title:'Single-form permit creation', desc:'A resident SHALL be able to create a visitor permit in a single form.', status:'done' },
-      { id:'FR-11', title:'All required fields collected', desc:'The permit form SHALL collect: visitor name, phone, purpose, visit date, end date (optional), arrival time, departure time, vehicle reg (optional), vehicle type (optional), visitor photo (optional).', status:'done' },
-      { id:'FR-12', title:'Client-side photo resize to 400×400', desc:'The visitor photograph SHALL be uploaded from the resident\'s device, resized client-side to max 400×400 px before submission.', status:'done' },
-      { id:'FR-13', title:'Auto-populate resident details', desc:'The system SHALL auto-populate the resident\'s name and house/flat number; the resident SHALL NOT re-enter their own details.', status:'done' },
-      { id:'FR-14', title:'Auto-approve every resident permit', desc:'The system SHALL automatically approve every permit submitted by a registered resident.', status:'done' },
-      { id:'FR-15', title:'Generate unique permit number and QR code', desc:'On approval, the system SHALL immediately generate a unique permit number (EST-YYYYMMDD-XXXXX) and a unique QR code.', status:'done' },
-      { id:'FR-16', title:'Arrival before departure validation', desc:'Arrival time SHALL be before departure time; the system SHALL reject the form otherwise. (Verified: server-side check at permits/route.ts line 53)', status:'done' },
-      { id:'FR-17', title:'EXTENDED permit charge display before submission', desc:'If duration exceeds the free threshold (default 30 days), the system SHALL classify as EXTENDED and display the applicable charge to the resident before submission.', status:'done' },
+      { id:'FR-11', title:'Single-form permit creation — happy path', desc:'E2E TEST: Log in as resident → New Permit → fill required fields (visitor name, phone, purpose, date, times) → submit → expect redirect to permit detail page showing permit number and QR code.', status:'done' },
+      { id:'FR-12', title:'Form rejects missing required fields', desc:'E2E TEST: Submit permit form with blank visitor name → expect inline validation error. Submit with endTime before startTime → expect server error "Start time must be before end time."', status:'done' },
+      { id:'FR-13', title:'Resident details auto-populated', desc:'E2E TEST: Open New Permit form → confirm resident\'s own name and house number appear pre-filled and are read-only (not editable inputs). Resident should NOT need to type their own details.', status:'verify' },
+      { id:'FR-14', title:'Visitor photo — Cloudinary upload', desc:'E2E TEST: Create permit and attach a photo. After submission, open the permit detail page → right-click the photo → "Open image in new tab" → URL must begin with https://res.cloudinary.com/. Check DB: visitorPhotoUrl must NOT start with "data:image".', status:'verify' },
+      { id:'FR-15', title:'No base64 photos in database', desc:'E2E TEST: Run SQL: SELECT COUNT(*) FROM "Permit" WHERE "visitorPhotoUrl" LIKE \'data:image%\' → expect 0. Backfill confirmed clean on 2026-12-02.', status:'done' },
+      { id:'FR-16', title:'Auto-approve — permit is immediately APPROVED', desc:'E2E TEST: Submit permit → check permit list → status badge shows APPROVED immediately. No pending state. Admin panel also shows it as APPROVED.', status:'done' },
+      { id:'FR-17', title:'Unique permit number format EST-YYYYMMDD-XXXXX', desc:'E2E TEST: Create two permits on the same day → confirm both have unique permit numbers in EST-YYYYMMDD-XXXXX format. Confirm numbers differ.', status:'done' },
+      { id:'FR-18', title:'EXTENDED permit charge acknowledgement', desc:'E2E TEST: Create a multi-day permit spanning more than 30 days → confirm amber warning box appears with calculated charge amount. Try to submit without ticking acknowledgement → button stays disabled. Tick checkbox → submit succeeds.', status:'verify' },
     ]
   },
   {
     id: 's3', num: '4.3', title: 'Resident — Permit Management',
     items: [
-      { id:'4.3-A', title:'View all permits', desc:'A resident SHALL be able to view all their permits (active, upcoming, completed, cancelled).', status:'done' },
-      { id:'4.3-B', title:'View QR code for active permit', desc:'A resident SHALL be able to view the QR code for any active permit.', status:'done' },
-      { id:'4.3-C', title:'Cancel active permit (pre-entry)', desc:'A resident SHALL be able to cancel an active permit with an optional reason, provided the visitor has not yet entered.', status:'done' },
-      { id:'4.3-D', title:'Real-time visit status on permit', desc:'A resident SHALL be able to see the real-time visit status of each permit (Expected / Inside / Exited / Denied).', status:'done' },
+      { id:'4.3-A', title:'Permit list shows all statuses', desc:'E2E TEST: Resident should see permits across all states: APPROVED (future), active (today), completed (past entry+exit), CANCELLED. Confirm each displays the correct status badge.', status:'verify' },
+      { id:'4.3-B', title:'QR code visible and scannable on permit detail', desc:'E2E TEST: Open an APPROVED permit → confirm QR code renders. Use a phone/QR reader to scan it → confirm the encoded token is non-empty. Guard should be able to scan it successfully.', status:'verify' },
+      { id:'4.3-C', title:'Cancel permit before visitor enters', desc:'E2E TEST: Create a future permit → cancel it from the resident\'s permit detail page → confirm status changes to CANCELLED. Attempt to use the QR code on the guard screen → expect CANCELLED badge.', status:'verify' },
+      { id:'4.3-D', title:'Cannot cancel permit after entry', desc:'E2E TEST: Grant entry for a permit (status = INSIDE) → go back to resident permit detail → confirm Cancel button is gone or disabled.', status:'verify' },
+      { id:'4.3-E', title:'Real-time visit status visible to resident', desc:'E2E TEST: Create permit → guard grants entry → resident refreshes permit detail → status should update to INSIDE (or show entry time). Guard records exit → status shows EXITED.', status:'verify' },
     ]
   },
   {
     id: 's4', num: '4.4', title: 'Resident — Dashboard',
     items: [
-      { id:'4.4-A', title:'Dashboard summary stats', desc:'The resident dashboard SHALL display: today\'s expected visitors, visitors currently inside, visitors awaiting arrival, and a shortcut to create a new permit.', status:'done' },
+      { id:'4.4-A', title:'Dashboard stats reflect live data', desc:'E2E TEST: Create a permit for today → resident dashboard "Expected today" count increments. Guard grants entry → "Currently inside" increments. Guard records exit → inside count decrements. Confirm all counts are accurate.', status:'verify' },
+      { id:'4.4-B', title:'New Permit shortcut on dashboard', desc:'E2E TEST: Resident dashboard → click "New Permit" shortcut → navigates to /resident/permits/new without errors.', status:'done' },
     ]
   },
   {
     id: 's5', num: '4.5', title: 'Guard — Permit Verification',
     items: [
-      { id:'FR-24v', title:'Verify permit by QR code scan', desc:'The guard SHALL be able to verify a permit by scanning a QR code.', status:'done' },
-      { id:'FR-25', title:'Verify permit by manual permit number', desc:'The guard SHALL be able to verify a permit by entering the permit number manually.', status:'done' },
-      { id:'FR-26s', title:'Search by visitor / resident / house name', desc:'The guard SHALL be able to search by visitor name or resident name/house number.', status:'done' },
-      { id:'FR-27v', title:'Verification screen shows all details', desc:'The verification screen SHALL display: visitor name, resident name, house/flat, purpose, valid date, valid time window, vehicle details, visitor photograph (if uploaded), and a clear status badge.', status:'done' },
-      { id:'FR-28', title:'Visitor photo prominently on guard screen', desc:'If a visitor photograph was uploaded at permit creation, it SHALL be prominently displayed on the guard\'s verification screen to allow visual confirmation of identity.', status:'done' },
-      { id:'FR-29', title:'Status badge with all states', desc:'The status badge SHALL show one of: VALID · EXPIRED · NOT YET VALID · ALREADY USED · CANCELLED · NOT FOUND.', status:'done' },
-      { id:'FR-30', title:'Verification completes within 3 seconds', desc:'Verification SHALL complete within 3 seconds on a standard mobile data connection.', status:'verify' },
+      { id:'FR-24v', title:'Verify permit by QR code camera scan', desc:'E2E TEST: On the guard screen, tap the QR scanner area → allow camera → hold a valid QR code up → system should auto-verify and show VALID result without pressing any button.', status:'verify' },
+      { id:'FR-25', title:'Verify permit by manual permit number', desc:'E2E TEST: Type a valid permit number (EST-…) into the manual input → click Verify → expect VALID result with full permit details shown.', status:'done' },
+      { id:'FR-26s', title:'Search by visitor name / resident / house', desc:'E2E TEST: Search for a visitor\'s first name → results appear. Search for a house number (e.g. "B12") → resident\'s permits appear. Click a result → auto-verifies the permit.', status:'verify' },
+      { id:'FR-27v', title:'Verification result shows all required fields', desc:'E2E TEST: Verify a valid permit → confirm the result panel shows: visitor name, phone, resident name, house number, purpose, visit date, time window, vehicle details (if any), visitor photo (if any), and status badge.', status:'verify' },
+      { id:'FR-28', title:'Visitor photo shows from Cloudinary URL', desc:'E2E TEST: Create a permit with a photo → guard verifies it → photo renders correctly from the Cloudinary CDN URL (not broken image). Photo should be large enough to visually confirm identity.', status:'verify' },
+      { id:'FR-29', title:'All status badge states render correctly', desc:'E2E TEST: Trigger each state and confirm the correct badge shows: (1) Valid permit today → VALID. (2) Future permit → NOT YET VALID. (3) Past permit → EXPIRED. (4) Already used → ALREADY USED. (5) Cancelled → CANCELLED. (6) Random string → NOT FOUND.', status:'verify' },
+      { id:'FR-30', title:'Verification completes under 3 seconds', desc:'E2E TEST: On a mobile device using 4G/LTE, verify a permit by scanning QR → measure time from scan to result display. Run 5 times. All must complete in under 3 seconds.', status:'verify' },
     ]
   },
   {
     id: 's6', num: '4.6', title: 'Guard — Entry & Exit',
     items: [
-      { id:'FR-22', title:'Grant entry — record all details', desc:'The guard SHALL be able to grant entry for a VALID permit. The system SHALL record: visitor, resident, house/flat, permit number, gate, guard account, date, and exact entry time.', status:'done' },
-      { id:'FR-23', title:'Prevent double entry', desc:'The system SHALL prevent the same permit being used to grant entry a second time (status becomes INSIDE or EXITED after first use).', status:'done' },
-      { id:'FR-24d', title:'Deny entry with recorded reason', desc:'The guard SHALL be able to deny entry and SHALL be prompted to record a reason.', status:'done' },
-      { id:'FR-25e', title:'Record visitor exit', desc:'The guard SHALL be able to record visitor exit. The system SHALL record: exit gate, exit guard, and exact exit time.', status:'done' },
-      { id:'FR-26d', title:'Guard dashboard — today\'s activity stats', desc:'The guard dashboard SHALL display: visitors currently inside, today\'s expected visitors, recent entries, and visitors awaiting verification.', status:'done' },
+      { id:'FR-22', title:'Grant entry records all required fields', desc:'E2E TEST: Verify a valid permit → Grant Entry → check DB Visit record: status=INSIDE, entryAt is set, entryGateId matches selected gate, entryGuardId matches logged-in guard.', status:'verify' },
+      { id:'FR-23', title:'Grant entry — VALID result shown', desc:'E2E TEST: Grant entry → verify the same permit again immediately → expect ALREADY USED badge. Confirm Grant Entry button is gone. Visit status = INSIDE.', status:'done' },
+      { id:'FR-24', title:'Prevent re-entry after exit', desc:'E2E TEST: Full cycle — grant entry → record exit (status = EXITED) → verify same permit again → expect ALREADY USED or EXPIRED. No re-entry possible.', status:'verify' },
+      { id:'FR-25e', title:'Deny entry records reason', desc:'E2E TEST: Verify a valid permit → Deny Entry → type a reason (min 5 chars) → confirm denial. Verify same permit → expect ALREADY USED or DENIED badge. Check DB Visit.denialReason = typed reason.', status:'verify' },
+      { id:'FR-26d', title:'Record visitor exit', desc:'E2E TEST: After granting entry (status = INSIDE), verify the same permit → Mark Exit button appears → click it → Visit.exitAt is set, Visit.status = EXITED. Resident sees EXITED on their permit.', status:'verify' },
+      { id:'FR-27s', title:'Guard dashboard stats update in real-time', desc:'E2E TEST: Note "Currently Inside" count on guard dashboard → grant entry → refresh → count increments by 1. Record exit → refresh → count decrements. "Entries today" should also increment on each grant.', status:'verify' },
     ]
   },
   {
     id: 's7', num: '4.7', title: 'Notifications',
     items: [
-      { id:'FR-27n', title:'In-app arrival notification to resident', desc:'Immediately after a guard grants entry, the system SHALL send an in-app notification to the permit\'s resident: "[Visitor name] has arrived at [Gate name] at [HH:MM]."', status:'done' },
-      { id:'FR-28n', title:'Modular notification architecture', desc:'The notification architecture SHALL be modular so that email, SMS, and WhatsApp channels can be added without redesigning the core application.', status:'done' },
+      { id:'FR-27n', title:'In-app notification fires on visitor entry', desc:'E2E TEST: Guard grants entry for a permit → log in as the permit\'s resident → check /resident/notifications → notification "Your visitor has arrived at [Gate] at [HH:MM]" should be present and unread.', status:'verify' },
+      { id:'FR-28n', title:'Web Push notification fires on visitor entry', desc:'E2E TEST: Resident allows push notifications → guard grants entry → resident\'s device/browser receives a push notification within 5 seconds with correct visitor name, gate, and time. Test on both desktop Chrome and Android Chrome.', status:'verify' },
+      { id:'FR-29n', title:'Push fallback — in-app only if no subscription', desc:'E2E TEST: Use a browser that blocked push permissions (or clear PushSubscription records) → guard grants entry → no push arrives but in-app notification IS created. No silent failure or error in logs.', status:'verify' },
     ]
   },
   {
     id: 's8', num: '4.8', title: 'Administrator — Resident Management',
     items: [
-      { id:'FR-42', title:'Create individual resident accounts', desc:'The administrator SHALL be able to create individual resident accounts, specifying: full name, email, house/flat number, phone, user sub-type (PERSONNEL / CIVILIAN), and Service Number (required for PERSONNEL only).', status:'done' },
-      { id:'FR-43', title:'Temp password + forced change flag', desc:'On account creation, the system SHALL generate a temporary password and set mustChangePassword = true so the resident is forced to change it on first login.', status:'done' },
-      { id:'FR-44', title:'Bulk import from Excel / CSV', desc:'The administrator SHALL be able to import residents in bulk from an Excel or CSV file containing: full name, email, house/flat number, phone, user sub-type, and (for PERSONNEL) Service Number.', status:'done' },
-      { id:'FR-45', title:'Bulk import row-level validation', desc:'The bulk import SHALL validate each row before writing any records. Any row with a duplicate email or Service Number SHALL be reported as an error without preventing other rows from importing.', status:'done' },
-      { id:'FR-46', title:'Activate / deactivate resident accounts', desc:'The administrator SHALL be able to activate or deactivate any resident account.', status:'done' },
-      { id:'FR-47', title:'Deactivated resident cannot login or create permits', desc:'A deactivated resident SHALL NOT be able to log in or create new permits; existing approved permits for that resident SHALL remain visible for guard reference.', status:'done' },
-      { id:'FR-48', title:'Reset user password with forced change', desc:'The administrator SHALL be able to reset any user\'s password, which SHALL re-trigger the forced password change on next login.', status:'done' },
+      { id:'FR-42', title:'Create PERSONNEL resident account', desc:'E2E TEST: Admin → Users → Create Resident → fill name, email, house number, phone, type=PERSONNEL, service number → save → account appears in list. Log in with the temp password → forced change prompt appears.', status:'done' },
+      { id:'FR-43', title:'Create CIVILIAN resident account', desc:'E2E TEST: Admin → Create Resident → type=CIVILIAN → no Service Number field required → save → log in with temp credentials → forced change appears.', status:'done' },
+      { id:'FR-44', title:'Bulk import valid CSV', desc:'E2E TEST: Prepare a valid CSV with 3 rows (mix of PERSONNEL and CIVILIAN) → upload via admin bulk import → all 3 accounts created → each can log in with their temp password.', status:'verify' },
+      { id:'FR-45', title:'Bulk import — duplicate email rejected per row', desc:'E2E TEST: Prepare CSV with 3 rows where row 2 has an already-used email → upload → rows 1 and 3 import successfully, row 2 shows an error. Existing account is NOT overwritten.', status:'verify' },
+      { id:'FR-46', title:'Deactivate resident — blocks login', desc:'E2E TEST: Admin deactivates a resident account → that resident tries to log in → expect login failure (account inactive). Their existing permits should still be visible to guard on verification.', status:'verify' },
+      { id:'FR-47', title:'Reactivate resident — restores login', desc:'E2E TEST: Reactivate the deactivated account → resident logs in successfully → can create new permits.', status:'verify' },
+      { id:'FR-48', title:'Admin reset password re-triggers forced change', desc:'E2E TEST: Admin resets a resident\'s password → resident logs in with new temp password → /change-password prompt appears (not dashboard).', status:'verify' },
     ]
   },
   {
     id: 's9', num: '4.9', title: 'Administrator — Guard & Gate Management',
     items: [
-      { id:'FR-33', title:'Create / manage guard accounts + gate assignment', desc:'The administrator SHALL be able to create and manage guard accounts and assign each guard to a gate.', status:'done' },
-      { id:'FR-34', title:'Create / rename / deactivate gates', desc:'The administrator SHALL be able to create, rename, and deactivate gates.', status:'done' },
-      { id:'FR-35', title:'Default gates configurable', desc:'Supported gates in v1: Main Gate, Gate 2, FPG Gate, AFIT Gate (configurable via admin panel).', status:'done' },
+      { id:'FR-33', title:'Create guard account and assign gate', desc:'E2E TEST: Admin → Users → Create Guard → assign to Main Gate → save. Log in as that guard → guard dashboard shows "Main Gate" as their assigned gate.', status:'done' },
+      { id:'FR-34', title:'Create a new gate', desc:'E2E TEST: Admin → Gates → Add Gate → name "Test Gate" → save → gate appears in guard\'s gate selector dropdown.', status:'done' },
+      { id:'FR-35', title:'Rename a gate', desc:'E2E TEST: Admin → Gates → rename "Test Gate" to "Rear Gate" → guard screen → gate dropdown shows "Rear Gate".', status:'verify' },
+      { id:'FR-36', title:'Deactivate a gate', desc:'E2E TEST: Admin → Gates → deactivate "Rear Gate" → guard screen → "Rear Gate" no longer appears in gate selector.', status:'verify' },
     ]
   },
   {
     id: 's10', num: '4.10', title: 'Administrator — Monitoring & Reports',
     items: [
-      { id:'FR-36', title:'Search permits by multiple criteria', desc:'The administrator SHALL be able to search all permits and visit records by: visitor name, resident name, house/flat number, permit number, vehicle registration, date, gate, and status.', status:'done' },
-      { id:'FR-37', title:'Admin dashboard — expanded stats', desc:'The administrator dashboard SHALL display: visitors today, currently inside, expected today, entries today, exits today, active permits, expired permits, cancelled permits.', status:'done' },
-      { id:'FR-38', title:'Full audit trail', desc:'The administrator SHALL be able to view a full audit trail of: permit creation, cancellation, modification, entry granted/denied, exit recorded, and account changes.', status:'done' },
-      { id:'FR-39', title:'Export visitor history and audit logs', desc:'The administrator SHALL be able to export visitor history and audit logs as reports. PARTIAL: permit/visit history CSV is implemented; audit log export is not yet available.', status:'partial' },
+      { id:'FR-50', title:'Search permits by visitor name', desc:'E2E TEST: Admin → Permit Monitoring → search for a visitor\'s name → permits for that visitor appear. Clear → search for a house number → correct permits appear.', status:'verify' },
+      { id:'FR-51', title:'Search permits by permit number', desc:'E2E TEST: Admin → search for an exact permit number (EST-…) → that specific permit appears. Search for a partial number → relevant results appear.', status:'verify' },
+      { id:'FR-52', title:'Admin dashboard — 7 stat cards render', desc:'E2E TEST: Admin dashboard shows: Visitors today, Currently inside, Active permits, Active accounts, Entries today, Exits today, Expected today, Cancelled permits. Confirm all 8 cards have non-null values after real activity.', status:'partial' },
+      { id:'FR-53', title:'Audit log shows all action types', desc:'E2E TEST: Admin → Audit Log → perform actions (create permit, grant entry, deny entry, record exit, create user) → confirm each action type appears in the audit log with correct actor and timestamp.', status:'verify' },
+      { id:'FR-54', title:'Export permits as CSV', desc:'E2E TEST: Admin → Export → download CSV → open in Excel/Sheets → confirm rows match permit records visible in the UI. Confirm headers are correct.', status:'verify' },
     ]
   },
   {
     id: 's11', num: '4.11', title: 'Data Retention',
     items: [
-      { id:'FR-40', title:'Configurable retention period', desc:'Detailed visit records SHALL be retained for a configurable period (default: 60 days). The retention period SHALL be adjustable by the administrator without code changes.', status:'done' },
+      { id:'FR-40', title:'Retention cron runs and prunes old records', desc:'E2E TEST: Confirm the cron job at /api/cron/retention is scheduled (vercel.json shows "0 2 * * *"). Manually POST /api/cron/retention with the CRON_SECRET header → expect 200 and a summary of pruned records (or 0 if none expired).', status:'verify' },
     ]
   },
   {
     id: 's12', num: '4.12', title: 'Permit Rules & Charge Classification',
     items: [
-      { id:'FR-50', title:'Configure permit rule (days / charge / currency)', desc:'The administrator SHALL be able to configure a permit rule specifying: maximum free days (default 30), charge per day beyond the free threshold, and currency (default NGN).', status:'done' },
-      { id:'FR-51', title:'Auto-calculate permit duration', desc:'When a resident submits a permit form, the system SHALL automatically calculate the permit duration in calendar days.', status:'done' },
-      { id:'FR-52', title:'STANDARD classification for short permits', desc:'If the duration is within the free threshold, the permit SHALL be classified as STANDARD with no charge.', status:'done' },
-      { id:'FR-53', title:'EXTENDED classification + total charge display', desc:'If the duration exceeds the free threshold, the system SHALL classify the permit as EXTENDED, calculate the total charge, and display this to the resident before final submission.', status:'done' },
-      { id:'FR-54', title:'Resident must acknowledge EXTENDED charge', desc:'The resident SHALL be required to acknowledge the displayed charge before an EXTENDED permit is submitted.', status:'done' },
-      { id:'FR-55', title:'Charge status per permit (PENDING / PAID / WAIVED)', desc:'Charge status SHALL be tracked per permit: PENDING (charge accrued, not yet paid), PAID, or WAIVED (at administrator discretion).', status:'done' },
-      { id:'FR-56', title:'No online payment processing (by design)', desc:'Online payment processing is out of scope for v1; charge tracking is for administrative record-keeping only. Correctly excluded from implementation.', status:'done' },
+      { id:'FR-55', title:'Admin can update permit rule', desc:'E2E TEST: Admin → Permit Rules → change maxFreeDays from 30 to 5 → save. Resident creates a 7-day permit → EXTENDED warning appears with correct charge. Change back to 30 → 7-day permit is STANDARD.', status:'verify' },
+      { id:'FR-56', title:'STANDARD permit — no charge shown', desc:'E2E TEST: Create a 3-day permit (within free threshold) → confirm no charge warning appears, permitCategory = STANDARD in DB.', status:'done' },
+      { id:'FR-57', title:'EXTENDED permit — correct charge calculated', desc:'E2E TEST: Create a 35-day permit (default threshold = 30) → confirm charge = 5 × chargePerDay is shown to resident before submission.', status:'verify' },
+      { id:'FR-58', title:'Cannot submit EXTENDED without acknowledgement', desc:'E2E TEST: Create 35-day permit → submit without ticking charge acknowledgement → submit button is disabled. Tick checkbox → button activates → submit succeeds.', status:'verify' },
+      { id:'FR-59', title:'Charge status tracked in DB', desc:'E2E TEST: Submit an EXTENDED permit → check DB Permit.chargeStatus = PENDING and chargeAmount is set correctly. Admin views the permit → charge info visible.', status:'verify' },
     ]
   },
   {
     id: 's13', num: '4.13', title: 'Progressive Web App & Push Notifications',
     items: [
-      { id:'FR-57', title:'Installable as PWA', desc:'The application SHALL be installable as a Progressive Web App on Android, iOS (Add to Home Screen), and desktop Chrome/Edge.', status:'done' },
-      { id:'FR-58', title:'PWA manifest with correct fields', desc:'The PWA manifest SHALL declare: app name, short name, icons (192×192 and 512×512), theme colour, background colour, display: standalone, and start_url.', status:'done' },
-      { id:'FR-59', title:'Service worker — registration + caching', desc:'A service worker SHALL be registered on first page load to enable PWA install prompts and future offline caching. IMPLEMENTED: sw.js caches /_next/static/ bundles (cache-first) and visited pages (network-first with offline fallback).', status:'done' },
-      { id:'FR-60', title:'Push notification opt-in prompt (once)', desc:'Residents SHALL be prompted (once) to allow Web Push notifications after their first login.', status:'done' },
-      { id:'FR-61', title:'Web Push on visitor arrival', desc:'When a guard grants entry, the system SHALL send a Web Push notification to the resident\'s registered browser/device: "[Visitor name] has arrived at [Gate name] at [HH:MM]."', status:'done' },
-      { id:'FR-62', title:'Persist push subscriptions per device', desc:'Push subscriptions SHALL be persisted per user and per device; a user may have multiple active subscriptions (phone, tablet, desktop).', status:'done' },
-      { id:'FR-63', title:'Fallback to in-app if push not subscribed', desc:'If the resident\'s browser is not subscribed to push notifications, the system SHALL fall back to in-app notification only (no silent failure).', status:'done' },
+      { id:'FR-60', title:'PWA installable on Android Chrome', desc:'E2E TEST: Open the app on Android Chrome → "Add to Home Screen" prompt appears (or use menu → Install App) → install it → app opens in standalone mode (no browser chrome) with correct app name and icon.', status:'verify' },
+      { id:'FR-61', title:'PWA installable on iOS Safari', desc:'E2E TEST: Open on iOS Safari → Share → Add to Home Screen → app icon appears on home screen → tap it → opens fullscreen without Safari UI.', status:'verify' },
+      { id:'FR-62', title:'PWA manifest fields correct', desc:'E2E TEST: DevTools → Application → Manifest → confirm: name, short_name, icons (192 and 512), theme_color, background_color, display: standalone, start_url all present and correct.', status:'done' },
+      { id:'FR-63', title:'Service worker registered on first load', desc:'E2E TEST: DevTools → Application → Service Workers → confirm sw.js is registered and status is "activated and running". Hard refresh → still active.', status:'done' },
+      { id:'FR-64', title:'Push opt-in prompt appears once after login', desc:'E2E TEST: Log in as resident for first time (or clear PushSubscription records) → push permission prompt appears. Dismiss it → does NOT appear again on next login. Accept it → PushSubscription record created in DB.', status:'verify' },
     ]
   },
   {
-    id: 's14', num: 'Bonus', title: 'Offline Resilience (beyond SRS v1 scope)',
+    id: 's14', num: 'Offline', title: 'Offline Resilience',
     items: [
-      { id:'OFL-01', title:'Static asset cache (Level 1a)', desc:'/_next/static/ JS and CSS bundles are cached on first load using a cache-first strategy. On repeat visits the UI renders instantly even without internet — immutable content-hashed filenames make this safe.', status:'done' },
-      { id:'OFL-02', title:'Page cache — network-first with offline fallback (Level 1b)', desc:'Every app page visited while online is cached. On subsequent offline visits the cached page is served. Falls back to /offline.html only if the page was never visited before.', status:'done' },
-      { id:'OFL-03', title:'Guard permit verify cache — 10-min TTL (Level 2)', desc:'POST /api/verify results are cached per token for 10 minutes. If the guard rescans the same permit while offline, the cached result is returned immediately with a _cached: true flag and the age in seconds.', status:'done' },
-      { id:'OFL-04', title:'Guard UI — cached result warning banner', desc:'When a verify result is served from cache, an amber banner displays: "No network. Showing cached result from X min ago." The guard can still view full permit details including visitor photo.', status:'done' },
-      { id:'OFL-05', title:'Guard UI — action buttons disabled when offline', desc:'Grant Entry, Deny Entry, and Mark Exit buttons are hidden/disabled when the result came from cache. A "Reconnect to record entry or exit" message is shown instead, preventing phantom records.', status:'done' },
-      { id:'OFL-06', title:'Guard UI — OFFLINE code on unknown token', desc:'If the guard tries to verify a token not in the cache while offline, the system returns code OFFLINE with a WifiOff badge instead of crashing or hanging.', status:'done' },
-      { id:'OFL-07', title:'Global offline indicator banner', desc:'An amber strip appears at the top of every authenticated page the moment the device loses connectivity, and disappears automatically on reconnection. Uses navigator.onLine + online/offline events.', status:'done' },
+      { id:'OFL-01', title:'Static assets load instantly on repeat visit', desc:'E2E TEST: Visit the app online → DevTools → Network → throttle to Offline → hard refresh → app shell and CSS still render (from cache). No blank white screen.', status:'verify' },
+      { id:'OFL-02', title:'Previously visited pages load while offline', desc:'E2E TEST: Navigate to /resident/permits while online → go offline → navigate back to /resident/permits → page loads from cache (may show stale data, that is acceptable).', status:'verify' },
+      { id:'OFL-03', title:'Offline fallback page for unvisited routes', desc:'E2E TEST: Go offline → navigate to a page never visited before (e.g. /resident/notifications) → /offline.html fallback renders (not a browser error page).', status:'verify' },
+      { id:'OFL-04', title:'Guard QR cache — offline rescan within 10 min', desc:'E2E TEST: Guard verifies a permit online (caches the result) → go offline within 10 minutes → scan or enter the same permit token again → result loads from cache with amber "CACHED" badge and age shown.', status:'verify' },
+      { id:'OFL-05', title:'Guard action buttons disabled when cached', desc:'E2E TEST: Trigger cached result (OFL-04) → confirm Grant Entry, Deny Entry, Mark Exit buttons are hidden/disabled → "Reconnect to record entry or exit" message is shown.', status:'verify' },
+      { id:'OFL-06', title:'Unknown token while offline shows OFFLINE code', desc:'E2E TEST: Go offline → enter a permit token that was never cached → result shows WifiOff icon with "NO CONNECTION" badge (not a crash or hang).', status:'verify' },
+      { id:'OFL-07', title:'Global offline banner appears and auto-dismisses', desc:'E2E TEST: While on any authenticated page → disable network (DevTools → Network → Offline) → amber "You are offline" strip appears at top. Re-enable network → strip disappears automatically within a few seconds.', status:'verify' },
+    ]
+  },
+  {
+    id: 's15', num: 'DEP', title: 'Dependent Pass System (Base Residents)',
+    items: [
+      { id:'DEP-01', title:'Resident registers a dependent', desc:'E2E TEST: Resident → Base Residents → Register Resident → fill name, phone, relationship, upload photo → submit → pass appears in list with PENDING badge and "Awaiting admin approval" note.', status:'verify' },
+      { id:'DEP-02', title:'Admin sees pending registrations', desc:'E2E TEST: Admin → Dependent Passes → filter to Pending → new registration appears with resident\'s name, house number, photo, relationship, and phone.', status:'verify' },
+      { id:'DEP-03', title:'Admin approves pass with date range', desc:'E2E TEST: Admin clicks Approve → sets start date and end date → confirms → pass status changes to ACTIVE. Resident sees ACTIVE badge on the pass.', status:'verify' },
+      { id:'DEP-04', title:'Resident notified on approval', desc:'E2E TEST: After admin approves → resident checks /resident/notifications → notification "[Name]\'s base pass has been approved and is valid until [date]" appears.', status:'verify' },
+      { id:'DEP-05', title:'Guard clearance list search by name', desc:'E2E TEST: Guard → Clearance List → type dependent\'s first name → result card appears showing photo, name, relationship, resident name, house number, pass number, validity, and ACTIVE PASS badge.', status:'verify' },
+      { id:'DEP-06', title:'Guard clearance list search by house number', desc:'E2E TEST: Guard → Clearance List → search for the resident\'s house number (e.g. "B12") → all dependents registered to that unit appear.', status:'verify' },
+      { id:'DEP-07', title:'Guard clearance list search by pass number', desc:'E2E TEST: Guard → Clearance List → enter the DEP-YYYYMMDD-XXXXX pass number → exact match appears.', status:'verify' },
+      { id:'DEP-08', title:'Guard logs entry — no QR scan required', desc:'E2E TEST: Find an ACTIVE dependent in Clearance List → click Log Entry → entry is recorded. No QR code scan was needed. Confirm DependentEntry record in DB with correct guardId, gateId, entryAt.', status:'verify' },
+      { id:'DEP-09', title:'Resident notified on dependent entry', desc:'E2E TEST: After guard logs entry → resident checks notifications → "[Name] entered at [Gate] at [HH:MM]" notification appears.', status:'verify' },
+      { id:'DEP-10', title:'Dependent shown as Currently Inside after entry', desc:'E2E TEST: After logging entry → Clearance List search result shows "✓ Currently inside" and Record Exit button. Log Entry button is replaced.', status:'verify' },
+      { id:'DEP-11', title:'Guard records exit', desc:'E2E TEST: Dependent is "Currently inside" → guard clicks Record Exit → DependentEntry.exitAt is set → card shows last entry date instead of "currently inside".', status:'verify' },
+      { id:'DEP-12', title:'Re-entry allowed for active dependent', desc:'E2E TEST: After recording exit, search the same dependent → Log Entry button is available again (no "already used" block unlike visitor permits). Log a second entry → new DependentEntry record created.', status:'verify' },
+      { id:'DEP-13', title:'Expired pass — blocked at gate', desc:'E2E TEST: Set an end date in the past (or wait for expiry) → dependent\'s status auto-updates to EXPIRED. Guard searches → result shows EXPIRED badge → Log Entry button is absent → "Pass is expired — contact admin" message shown.', status:'verify' },
+      { id:'DEP-14', title:'Admin renews expired pass', desc:'E2E TEST: Admin → Dependent Passes → find EXPIRED pass → Renew → set new end date → save → status returns to ACTIVE. Guard can now log entry again.', status:'verify' },
+      { id:'DEP-15', title:'Admin revokes active pass', desc:'E2E TEST: Admin revokes an ACTIVE pass → status = REVOKED. Guard searches → REVOKED badge shown → no Log Entry button → "Pass is revoked — contact admin" message.', status:'verify' },
     ]
   },
 ];
 
 const STATUS_CONFIG = {
-  done:    { label: '✅ Done',     next: 'verify' },
-  verify:  { label: '🔍 Verify',  next: 'partial' },
-  partial: { label: '⚠️ Partial', next: 'missing' },
-  missing: { label: '❌ Missing', next: 'done' },
+  done:    { label: '✅ E2E Passed',    next: 'verify' },
+  verify:  { label: '🔍 Needs Testing', next: 'partial' },
+  partial: { label: '⚠️ Partial',       next: 'missing' },
+  missing: { label: '❌ Not Built',      next: 'done' },
 };
 
 // ── State ───────────────────────────────────────────────────────────────────
@@ -427,7 +454,7 @@ function updateStats() {
   document.getElementById('count-missing').textContent = missing;
   const pct = Math.round((done / total) * 100);
   document.getElementById('progress-fill').style.width = pct + '%';
-  document.getElementById('progress-label').textContent = `${done} of ${total} requirements verified (${pct}%)`;
+  document.getElementById('progress-label').textContent = `${done} of ${total} tests E2E passed (${pct}%)`;
 }
 
 function applyFilter() {
@@ -459,9 +486,40 @@ document.getElementById('search').addEventListener('input', e => {
   applyFilter();
 });
 
+// ── Import E2E Results ────────────────────────────────────────────────────
+function triggerImport() {
+  document.getElementById('import-file').click();
+}
+
+function handleImportFile(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    try {
+      const report = JSON.parse(ev.target.result);
+      const results = report.results || {};
+      let passed = 0, failed = 0, skipped = 0;
+      Object.entries(results).forEach(([id, outcome]) => {
+        if (outcome === 'passed')       { overrides[id] = 'done';    passed++; }
+        else if (outcome === 'failed')  { overrides[id] = 'missing'; failed++; }
+        else                            { skipped++; }
+      });
+      save();
+      render();
+      const when = report.runAt ? ` · run ${new Date(report.runAt).toLocaleTimeString()}` : '';
+      showToast(`Imported${when}: ✅ ${passed} passed · ❌ ${failed} failed · ⏭ ${skipped} skipped`);
+    } catch {
+      showToast('Invalid file — expected e2e-results.json from Playwright reporter');
+    }
+    e.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
 // ── Export ────────────────────────────────────────────────────────────────
 function exportSummary() {
-  const lines = ['NAF Estate Access Control v1 — SRS Checklist Export', '=' .repeat(60), `Generated: ${new Date().toLocaleString()}`, ''];
+  const lines = ['NAF Base Access Control v1 — E2E Test Checklist Export', '='.repeat(60), `Generated: ${new Date().toLocaleString()}`, ''];
   SECTIONS.forEach(sec => {
     lines.push(`\n${sec.num} ${sec.title}`);
     lines.push('-'.repeat(50));
@@ -472,7 +530,7 @@ function exportSummary() {
     });
   });
   const blob = new Blob([lines.join('\n')], { type: 'text/plain' });
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'srs-checklist.txt'; a.click();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'e2e-checklist.txt'; a.click();
   showToast('Summary exported as srs-checklist.txt');
 }
 

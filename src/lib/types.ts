@@ -36,3 +36,29 @@ export type Permit = {
   visit?: { id: string; status: VisitStatus; entryAt?: string; exitAt?: string; entryGate?: string; exitGate?: string };
 };
 export type PermitRule = { id: string; name: string; maxFreeDays: number; chargePerDay: number; currency: string };
+
+export type DependentStatus = 'PENDING' | 'ACTIVE' | 'EXPIRED' | 'REVOKED';
+export type DependentRelationship = 'SPOUSE' | 'CHILD' | 'SIBLING' | 'PARENT' | 'DOMESTIC_STAFF' | 'OTHER';
+
+export type Dependent = {
+  id: string;
+  passNumber: string;
+  fullName: string;
+  photoUrl?: string | null;
+  relationship: DependentRelationship;
+  phone: string;
+  status: DependentStatus;
+  startDate?: string | null;
+  endDate?: string | null;
+  approvedAt?: string | null;
+  createdAt: string;
+  resident: { id: string; houseNumber: string; user: { fullName: string } };
+};
+
+export type DependentEntry = {
+  id: string;
+  entryAt: string;
+  exitAt?: string | null;
+  gate?: { name: string } | null;
+  guard?: { user: { fullName: string } } | null;
+};

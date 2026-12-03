@@ -4,8 +4,6 @@ import { getSession } from '@/lib/auth';
 import { createDemoPermit, listDemoPermits } from '@/lib/demo-store';
 import { hashToken, makePermitNumber, calcPermitCategory } from '@/lib/permit';
 
-const MAX_PHOTO_BYTES = 300_000; // ~300 KB base64 limit
-
 const schema = z.object({
   fullName: z.string().min(2).max(120),
   phone: z.string().min(7).max(20),
@@ -16,7 +14,7 @@ const schema = z.object({
   endTime: z.string(),
   vehicleRegistration: z.string().max(30).optional(),
   vehicleType: z.string().max(40).optional(),
-  visitorPhotoUrl: z.string().max(MAX_PHOTO_BYTES).optional(),
+  visitorPhotoUrl: z.string().url().optional(),
   chargeAcknowledged: z.boolean().optional(),
 });
 

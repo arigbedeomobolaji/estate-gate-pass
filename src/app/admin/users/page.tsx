@@ -14,7 +14,12 @@ export default async function AdminUsers() {
       select: {
         id: true, email: true, fullName: true, role: true, userType: true,
         serviceNumber: true, mustChangePassword: true, active: true, createdAt: true,
-        resident: { select: { id: true, houseNumber: true, phone: true } },
+        resident: {
+          select: {
+            id: true, houseNumber: true, phone: true,
+            linkedByResident: { select: { user: { select: { fullName: true } } } },
+          },
+        },
         guard: { select: { id: true, assignedGateId: true, assignedGate: { select: { name: true } } } },
       },
       orderBy: { createdAt: 'desc' },

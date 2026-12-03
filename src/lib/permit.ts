@@ -8,3 +8,8 @@ export function hashToken(token: string) {
 export function makePermitNumber(date: string) {
   return `EST-${date.replaceAll('-', '')}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
 }
+
+export function makePassNumber() {
+  const d = new Date().toISOString().slice(0, 10).replaceAll('-', '');
+  return `DEP-${d}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+}

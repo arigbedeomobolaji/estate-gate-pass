@@ -9,25 +9,15 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
-import { Upload, X, AlertTriangle, Camera, User, Calendar, Car } from 'lucide-react';
+import { Upload, X, AlertTriangle, Camera, User, Calendar, Car, Loader2 } from 'lucide-react';
 
-async function resizePhoto(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => {
-      const MAX = 400;
-      const scale = Math.min(MAX / img.width, MAX / img.height, 1);
-      const w = Math.round(img.width * scale);
-      const h = Math.round(img.height * scale);
-      const canvas = document.createElement('canvas');
-      canvas.width = w; canvas.height = h;
-      canvas.getContext('2d')!.drawImage(img, 0, 0, w, h);
-      resolve(canvas.toDataURL('image/jpeg', 0.85));
-      URL.revokeObjectURL(img.src);
-    };
-    img.onerror = reject;
-    img.src = URL.createObjectURL(file);
-  });
+async function uploadPhoto(file: File): Promise<string> {
+  const form = new FormData();
+  form.append('file', file);
+  const res = await fetch('/api/upload', { method: 'POST', body: form });
+  if (!res.ok) throw new Error('Upload failed');
+  const { url } = await res.json();
+  return url as string;
 }
 
 // Defined outside the component so React never re-mounts it on re-render
@@ -60,6 +50,7 @@ export default function NewPermitClient() {
   });
   const [photo, setPhoto] = useState('');
   const [photoName, setPhotoName] = useState('');
+  const [photoUploading, setPhotoUploading] = useState(false);
   const [rule, setRule] = useState<PermitRule | null>(null);
   const [chargeInfo, setChargeInfo] = useState<{ days: number; category: string; chargeAmount: number } | null>(null);
   const [acknowledged, setAcknowledged] = useState(false);
@@ -84,12 +75,15 @@ export default function NewPermitClient() {
   async function handlePhoto(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
+    setPhotoUploading(true);
     try {
-      const resized = await resizePhoto(file);
-      setPhoto(resized);
+      const url = await uploadPhoto(file);
+      setPhoto(url);
       setPhotoName(file.name);
     } catch {
-      toast.error('Could not process photo. Please try another image.');
+      toast.error('Could not upload photo. Please try again.');
+    } finally {
+      setPhotoUploading(false);
     }
   }
 
@@ -144,7 +138,11 @@ export default function NewPermitClient() {
               <span className="font-normal text-xs" style={{ color: 'var(--muted-foreground)' }}>(optional)</span>
             </Label>
             <div className="flex items-center gap-4">
-              {photo ? (
+              {photoUploading ? (
+                <div className="flex items-center gap-2 text-sm" style={{ color: 'var(--muted-foreground)' }}>
+                  <Loader2 size={16} className="animate-spin" /> Uploading…
+                </div>
+              ) : photo ? (
                 <>
                   <img src={photo} alt="Visitor" className="w-16 h-16 rounded-xl object-cover shrink-0" style={{ border: '2px solid var(--border)' }} />
                   <div>
@@ -265,7 +263,7 @@ export default function NewPermitClient() {
       )}
 
       <div className="flex gap-3">
-        <Button type="submit" variant="navy" disabled={busy || (isExtended && !acknowledged)} size="lg">
+        <Button type="submit" variant="navy" disabled={busy || photoUploading || (isExtended && !acknowledged)} size="lg">
           {busy ? 'Creating permit…' : 'Create approved permit'}
         </Button>
         <Button type="button" variant="outline" size="lg" onClick={() => r.push('/resident/permits')}>

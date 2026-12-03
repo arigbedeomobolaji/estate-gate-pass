@@ -5,3 +5,7 @@ node_modules
 coverage
 .claude
 .DS_Store
+.auth/
+playwright-report/
+test-results/
+testing/

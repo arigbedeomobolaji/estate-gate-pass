@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/dialog';
 import {
   CheckCircle, XCircle, AlertCircle, ScanLine, DoorOpen,
-  LogIn, LogOut, UserCheck, Users, Clock, Search, WifiOff,
+  LogIn, LogOut, UserCheck, Users, Clock, Search, WifiOff, User,
 } from 'lucide-react';
 
 type Gate = { id: string; name: string };
@@ -50,6 +50,19 @@ type SearchResult = {
 
 type GuardStats = { insideCount: number; expectedCount: number; entriesToday: number };
 
+type DepResult = {
+  id: string; passNumber: string; fullName: string; photoUrl: string | null;
+  relationship: string; phone: string; status: string;
+  endDate: string | null;
+  resident: { houseNumber: string; user: { fullName: string } };
+  entries: { entryAt: string; exitAt: string | null }[];
+};
+
+const REL_LABEL: Record<string, string> = {
+  SPOUSE: 'Spouse', CHILD: 'Child', SIBLING: 'Sibling',
+  PARENT: 'Parent', DOMESTIC_STAFF: 'Domestic staff', OTHER: 'Other',
+};
+
 const CODE_CONFIG: Record<string, { label: string; icon: React.ReactNode; variant: 'valid' | 'invalid' | 'warn' }> = {
   VALID:         { label: 'VALID PERMIT',      icon: <CheckCircle size={20} />, variant: 'valid' },
   NOT_YET_VALID: { label: 'NOT YET VALID',     icon: <AlertCircle size={20} />, variant: 'warn' },
@@ -80,11 +93,18 @@ export default function GuardClient({ assignedGateId, guardName }: { assignedGat
   const [denyReason, setDenyReason] = useState('');
   const [denyBusy, setDenyBusy] = useState(false);
 
-  // Search
+  // Visitor permit search
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
   const [searchBusy, setSearchBusy] = useState(false);
   const [searchError, setSearchError] = useState('');
+
+  // Clearance list (dependents)
+  const [clQuery, setClQuery] = useState('');
+  const [clResults, setClResults] = useState<DepResult[]>([]);
+  const [clBusy, setClBusy] = useState(false);
+  const [clError, setClError] = useState('');
+  const [clActionBusy, setClActionBusy] = useState<string | null>(null);
 
   async function loadStats() {
     try {
@@ -193,6 +213,38 @@ export default function GuardClient({ assignedGateId, guardName }: { assignedGat
     verifyToken(r.permitNumber);
     setSearchResults([]);
     setSearchQuery('');
+  }
+
+  async function doClSearch() {
+    setClError('');
+    if (clQuery.trim().length < 2) { setClError('Enter at least 2 characters'); return; }
+    setClBusy(true);
+    const r = await fetch(`/api/guard/dependents?q=${encodeURIComponent(clQuery.trim())}`);
+    const d = await r.json();
+    setClBusy(false);
+    setClResults(d.dependents ?? []);
+    if ((d.dependents ?? []).length === 0) setClError('No matching base residents found');
+  }
+
+  async function clAction(dep: DepResult, action: 'entry' | 'exit') {
+    setClActionBusy(dep.id);
+    const r = await fetch(`/api/guard/dependents/${dep.id}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ action, gateId }),
+    });
+    const d = await r.json();
+    setClActionBusy(null);
+    if (!r.ok) { toast.error(d.error || 'Action failed'); return; }
+    toast.success(action === 'entry' ? 'Entry logged — resident notified' : 'Exit recorded');
+    // Refresh the result in place
+    setClResults(prev => prev.map(dep2 => {
+      if (dep2.id !== dep.id) return dep2;
+      const now = new Date().toISOString();
+      if (action === 'entry') return { ...dep2, entries: [{ entryAt: now, exitAt: null }, ...dep2.entries] };
+      return { ...dep2, entries: dep2.entries.map((e, i) => i === 0 ? { ...e, exitAt: now } : e) };
+    }));
+    loadStats();
   }
 
   const selectedGateName = gates.find(g => g.id === gateId)?.name ?? '—';
@@ -416,6 +468,99 @@ export default function GuardClient({ assignedGateId, guardName }: { assignedGat
                   </div>
                 </button>
               ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Clearance List */}
+      <Card>
+        <CardHeader>
+          <div>
+            <CardTitle>Clearance List</CardTitle>
+            <p className="text-sm mt-0.5 m-0" style={{ color: 'var(--muted-foreground)' }}>Base residents with standing access — no daily QR needed.</p>
+          </div>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          <div>
+            <Label>Search by name, house number, or pass number</Label>
+            <div className="flex gap-2 mt-1">
+              <Input
+                value={clQuery}
+                onChange={e => { setClQuery(e.target.value); setClError(''); }}
+                onKeyDown={e => e.key === 'Enter' && doClSearch()}
+                placeholder="e.g. Amaka, House B4, DEP-…"
+              />
+              <Button variant="navy" onClick={doClSearch} disabled={clBusy}>
+                <Search size={14} /> {clBusy ? 'Searching…' : 'Search'}
+              </Button>
+            </div>
+            {clError && <p className="text-xs mt-1.5" style={{ color: 'oklch(0.42 0.18 27)' }}>{clError}</p>}
+          </div>
+
+          {clResults.length > 0 && (
+            <div className="flex flex-col gap-3 mt-1">
+              {clResults.map(dep => {
+                const isActive = dep.status === 'ACTIVE';
+                const lastEntry = dep.entries[0];
+                const isInside = lastEntry && !lastEntry.exitAt;
+                const busy = clActionBusy === dep.id;
+
+                return (
+                  <div key={dep.id} className="rounded-xl p-4" style={{ border: `1px solid ${isActive ? 'oklch(0.52 0.15 145 / 0.3)' : 'oklch(0.577 0.245 27 / 0.25)'}`, background: isActive ? 'oklch(0.52 0.15 145 / 0.04)' : 'oklch(0.577 0.245 27 / 0.04)' }}>
+                    <div className="flex items-start gap-3">
+                      {dep.photoUrl ? (
+                        <img src={dep.photoUrl} alt={dep.fullName} className="w-16 h-16 rounded-xl object-cover shrink-0" style={{ border: '2px solid white', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }} />
+                      ) : (
+                        <div className="w-16 h-16 rounded-xl shrink-0 flex items-center justify-center" style={{ background: 'oklch(0.38 0.28 265 / 0.1)' }}>
+                          <User size={24} style={{ color: 'var(--afit-navy)' }} />
+                        </div>
+                      )}
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between gap-2 flex-wrap mb-1">
+                          <div className="font-bold text-base">{dep.fullName}</div>
+                          <span className="text-xs font-bold px-2 py-0.5 rounded-full" style={isActive
+                            ? { background: 'oklch(0.52 0.15 145 / 0.1)', color: 'oklch(0.32 0.12 145)' }
+                            : { background: 'oklch(0.577 0.245 27 / 0.1)', color: 'oklch(0.42 0.18 27)' }}>
+                            {isActive ? 'ACTIVE PASS' : dep.status}
+                          </span>
+                        </div>
+                        <div className="text-sm mb-1" style={{ color: 'var(--muted-foreground)' }}>
+                          {REL_LABEL[dep.relationship] ?? dep.relationship} of <strong>{dep.resident.user.fullName}</strong> · House {dep.resident.houseNumber}
+                        </div>
+                        <div className="text-xs mb-2" style={{ color: 'var(--muted-foreground)' }}>
+                          {dep.phone} · {dep.passNumber} · Valid until {dep.endDate ? new Date(dep.endDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
+                        </div>
+
+                        {isActive && (
+                          <div className="flex gap-2 flex-wrap">
+                            {!isInside ? (
+                              <Button size="sm" variant="navy" disabled={busy} onClick={() => clAction(dep, 'entry')}>
+                                <LogIn size={13} /> {busy ? 'Logging…' : 'Log Entry'}
+                              </Button>
+                            ) : (
+                              <>
+                                <span className="text-xs font-semibold flex items-center gap-1.5 mr-1" style={{ color: 'oklch(0.32 0.12 145)' }}>
+                                  <CheckCircle size={13} /> Currently inside
+                                </span>
+                                <Button size="sm" variant="outline" disabled={busy} onClick={() => clAction(dep, 'exit')}>
+                                  <LogOut size={13} /> {busy ? 'Recording…' : 'Record Exit'}
+                                </Button>
+                              </>
+                            )}
+                          </div>
+                        )}
+
+                        {!isActive && (
+                          <p className="text-xs font-semibold mt-1" style={{ color: 'oklch(0.42 0.18 27)' }}>
+                            Pass is {dep.status.toLowerCase()} — entry not permitted. Contact admin to renew.
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </CardContent>

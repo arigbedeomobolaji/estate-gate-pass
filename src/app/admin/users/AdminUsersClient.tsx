@@ -13,7 +13,7 @@ import { UserPlus, Upload, Users, KeyRound, X, UserCog, RotateCcw } from 'lucide
 type UserRow = {
   id: string; email: string; fullName: string; role: string; userType: string;
   serviceNumber?: string; mustChangePassword: boolean; active: boolean; createdAt: string;
-  resident?: { id: string; houseNumber: string; phone: string };
+  resident?: { id: string; houseNumber: string; phone: string; linkedByResident?: { user: { fullName: string } } | null };
   guard?: { id: string; assignedGateId?: string; assignedGate?: { name: string } };
 };
 type Gate = { id: string; name: string };
@@ -59,6 +59,20 @@ export default function AdminUsersClient({ initialUsers, gates }: { initialUsers
     setForm(EMPTY);
     setTab('list');
     toast.success(`Account created for ${data.user.fullName}`);
+  }
+
+  function downloadTemplate() {
+    const rows = [
+      'fullName,email,houseNumber,phone,userType,serviceNumber',
+      'Aminu Garba,aminu.garba@example.com,Block A Flat 03,08030000010,PERSONNEL,NAF/55001',
+      'Ngozi Eze,ngozi.eze@example.com,Block D Flat 07,08030000011,PERSONNEL,NAF/55002',
+      'Blessing Okonkwo,blessing.okonkwo@example.com,House 15,08030000012,CIVILIAN,',
+    ].join('\n');
+    const blob = new Blob([rows], { type: 'text/csv' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'bulk-import-template.csv';
+    a.click();
   }
 
   async function submitBulk(e: React.FormEvent) {
@@ -232,10 +246,17 @@ export default function AdminUsersClient({ initialUsers, gates }: { initialUsers
         <Card>
           <CardHeader><CardTitle>Bulk Import Residents</CardTitle></CardHeader>
           <CardContent className="flex flex-col gap-4">
-            <p className="text-sm m-0" style={{ color: 'var(--muted-foreground)' }}>
-              Upload a CSV or Excel file. Required columns: <strong>fullName, email, houseNumber, phone</strong>.<br />
-              Optional: <strong>userType</strong> (PERSONNEL or CIVILIAN, default: PERSONNEL), <strong>serviceNumber</strong> (required for PERSONNEL).
-            </p>
+            <div className="flex flex-col gap-2">
+              <p className="text-sm m-0" style={{ color: 'var(--muted-foreground)' }}>
+                Upload a CSV or Excel file. Required columns: <strong>fullName, email, houseNumber, phone</strong>.<br />
+                Optional: <strong>userType</strong> (PERSONNEL or CIVILIAN, default: PERSONNEL), <strong>serviceNumber</strong> (required for PERSONNEL).
+              </p>
+              <div>
+                <Button type="button" variant="outline" size="sm" onClick={downloadTemplate}>
+                  ⬇ Download CSV Template
+                </Button>
+              </div>
+            </div>
             <form onSubmit={submitBulk} className="flex flex-col gap-4">
               <div>
                 <Label>File (CSV or .xlsx)</Label>
@@ -335,8 +356,13 @@ export default function AdminUsersClient({ initialUsers, gates }: { initialUsers
                       <div className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{u.email}</div>
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap"><Badge status={u.role} /></td>
-                    <td className="px-4 py-3 whitespace-nowrap text-sm" style={{ color: 'var(--muted-foreground)' }}>
+                    <td className="px-4 py-3 text-sm" style={{ color: 'var(--muted-foreground)' }}>
                       {u.resident?.houseNumber || u.guard?.assignedGate?.name || '—'}
+                      {u.resident?.linkedByResident && (
+                        <div className="text-xs mt-0.5" style={{ color: 'oklch(0.46 0.14 73)' }}>
+                          Household · {u.resident.linkedByResident.user.fullName}
+                        </div>
+                      )}
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">
                       {!u.active

@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Shield, Home, FileText, Plus, ScanLine, Users, DoorOpen, ClipboardList, Settings, SlidersHorizontal, LogOut, X } from 'lucide-react';
+import { Shield, Home, FileText, Plus, ScanLine, Users, DoorOpen, ClipboardList, Settings, SlidersHorizontal, LogOut, X, UserCheck, UsersRound } from 'lucide-react';
 import type { User } from '@/lib/types';
 
 type NavItem = { href: string; label: string; icon: React.ReactNode };
@@ -13,6 +13,8 @@ function getNavItems(role: string): { section: string; items: NavItem[] }[] {
       { href: '/resident', label: 'Dashboard', icon: <Home size={16} /> },
       { href: '/resident/permits', label: 'My Permits', icon: <FileText size={16} /> },
       { href: '/resident/permits/new', label: 'New Permit', icon: <Plus size={16} /> },
+      { href: '/resident/dependents', label: 'Base Residents', icon: <UserCheck size={16} /> },
+      { href: '/resident/household', label: 'My Household', icon: <UsersRound size={16} /> },
     ],
   }];
   if (role === 'GUARD') return [{
@@ -26,6 +28,7 @@ function getNavItems(role: string): { section: string; items: NavItem[] }[] {
     items: [
       { href: '/admin', label: 'Dashboard', icon: <Home size={16} /> },
       { href: '/admin/users', label: 'Users & Accounts', icon: <Users size={16} /> },
+      { href: '/admin/dependents', label: 'Dependent Passes', icon: <UserCheck size={16} /> },
       { href: '/admin/gates', label: 'Gates', icon: <DoorOpen size={16} /> },
       { href: '/admin/permits', label: 'Permit Monitoring', icon: <FileText size={16} /> },
       { href: '/admin/audit', label: 'Audit Log', icon: <ClipboardList size={16} /> },
