@@ -48,8 +48,8 @@ export default function NewPermitClient() {
     startTime: '14:00', endTime: '18:00',
     vehicleRegistration: '', vehicleType: '',
   });
-  const [photo, setPhoto] = useState('');
-  const [photoName, setPhotoName] = useState('');
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState('');
   const [photoUploading, setPhotoUploading] = useState(false);
   const [rule, setRule] = useState<PermitRule | null>(null);
   const [chargeInfo, setChargeInfo] = useState<{ days: number; category: string; chargeAmount: number } | null>(null);
@@ -72,19 +72,17 @@ export default function NewPermitClient() {
     if (info.category === 'STANDARD') setAcknowledged(false);
   }, [f.visitDate, f.visitEndDate, f.multiDay, rule]);
 
-  async function handlePhoto(e: React.ChangeEvent<HTMLInputElement>) {
+  function handlePhoto(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-    setPhotoUploading(true);
-    try {
-      const url = await uploadPhoto(file);
-      setPhoto(url);
-      setPhotoName(file.name);
-    } catch {
-      toast.error('Could not upload photo. Please try again.');
-    } finally {
-      setPhotoUploading(false);
-    }
+    setPhotoFile(file);
+    setPhotoPreview(URL.createObjectURL(file));
+  }
+
+  function removePhoto() {
+    setPhotoFile(null);
+    setPhotoPreview('');
+    if (photoRef.current) photoRef.current.value = '';
   }
 
   async function submit(e: React.FormEvent) {
@@ -94,6 +92,22 @@ export default function NewPermitClient() {
       return;
     }
     setBusy(true); setError('');
+
+    // Upload photo at submit time if one was selected
+    let visitorPhotoUrl: string | undefined;
+    if (photoFile) {
+      setPhotoUploading(true);
+      try {
+        visitorPhotoUrl = await uploadPhoto(photoFile);
+      } catch {
+        setError('Photo upload failed. Check your connection and try again.');
+        setPhotoUploading(false);
+        setBusy(false);
+        return;
+      }
+      setPhotoUploading(false);
+    }
+
     const res = await fetch('/api/permits', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -103,7 +117,7 @@ export default function NewPermitClient() {
         startTime: f.startTime, endTime: f.endTime,
         vehicleRegistration: f.vehicleRegistration || undefined,
         vehicleType: f.vehicleType || undefined,
-        visitorPhotoUrl: photo || undefined,
+        visitorPhotoUrl,
         chargeAcknowledged: acknowledged,
       }),
     });
@@ -138,18 +152,15 @@ export default function NewPermitClient() {
               <span className="font-normal text-xs" style={{ color: 'var(--muted-foreground)' }}>(optional)</span>
             </Label>
             <div className="flex items-center gap-4">
-              {photoUploading ? (
-                <div className="flex items-center gap-2 text-sm" style={{ color: 'var(--muted-foreground)' }}>
-                  <Loader2 size={16} className="animate-spin" /> Uploading…
-                </div>
-              ) : photo ? (
+              {photoPreview ? (
                 <>
-                  <img src={photo} alt="Visitor" className="w-16 h-16 rounded-xl object-cover shrink-0" style={{ border: '2px solid var(--border)' }} />
+                  <img src={photoPreview} alt="Visitor" className="w-16 h-16 rounded-xl object-cover shrink-0" style={{ border: '2px solid var(--border)' }} />
                   <div>
-                    <div className="text-sm font-semibold truncate max-w-[180px]">{photoName}</div>
+                    <div className="text-sm font-semibold truncate max-w-[180px]">{photoFile?.name}</div>
+                    <div className="text-xs mt-0.5" style={{ color: 'var(--muted-foreground)' }}>Will upload on submit</div>
                     <div className="flex gap-3 mt-1">
                       <button type="button" className="text-xs font-semibold transition-opacity hover:opacity-70" style={{ color: 'var(--afit-navy)' }} onClick={() => photoRef.current?.click()}>Change</button>
-                      <button type="button" className="text-xs font-semibold transition-opacity hover:opacity-70" style={{ color: 'var(--danger)' }} onClick={() => { setPhoto(''); setPhotoName(''); if (photoRef.current) photoRef.current.value = ''; }}>Remove</button>
+                      <button type="button" className="text-xs font-semibold transition-opacity hover:opacity-70" style={{ color: 'var(--danger)' }} onClick={removePhoto}>Remove</button>
                     </div>
                   </div>
                 </>
@@ -264,7 +275,7 @@ export default function NewPermitClient() {
 
       <div className="flex gap-3">
         <Button type="submit" variant="navy" disabled={busy || photoUploading || (isExtended && !acknowledged)} size="lg">
-          {busy ? 'Creating permit…' : 'Create approved permit'}
+          {photoUploading ? <><Loader2 size={15} className="animate-spin" /> Uploading photo…</> : busy ? 'Creating permit…' : 'Create approved permit'}
         </Button>
         <Button type="button" variant="outline" size="lg" onClick={() => r.push('/resident/permits')}>
           Cancel
