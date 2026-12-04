@@ -396,17 +396,23 @@ export default function GuardClient({ assignedGateId, guardName }: { assignedGat
               {p.visit && <div className="mb-4"><Badge status={p.visit.status} /></div>}
 
               <div className="flex gap-3 flex-wrap">
-                {result.ok && !result._cached && (
+                {(result.ok || result.code === 'NOT_YET_VALID') && !result._cached && (
                   <>
                     <Button variant="navy" onClick={entry}>
-                      <LogIn size={15} /> Grant entry
+                      <LogIn size={15} />
+                      {result.code === 'NOT_YET_VALID' ? 'Override & grant entry' : 'Grant entry'}
                     </Button>
                     <Button variant="destructive" onClick={() => setDenyOpen(true)}>
                       <XCircle size={15} /> Deny entry
                     </Button>
                   </>
                 )}
-                {!result.ok && p.visit?.status === 'INSIDE' && !result._cached && (
+                {result.code === 'NOT_YET_VALID' && !result._cached && (
+                  <p className="w-full text-xs font-semibold mt-1" style={{ color: 'oklch(0.46 0.14 73)' }}>
+                    Window starts at {p?.startTime} — guard override will be logged.
+                  </p>
+                )}
+                {!result.ok && result.code !== 'NOT_YET_VALID' && p.visit?.status === 'INSIDE' && !result._cached && (
                   <Button variant="navy" onClick={exit}>
                     <LogOut size={15} /> Mark exit
                   </Button>
