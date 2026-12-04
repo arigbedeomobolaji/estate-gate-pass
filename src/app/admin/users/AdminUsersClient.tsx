@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { UserPlus, Upload, Users, KeyRound, X, UserCog, RotateCcw } from 'lucide-react';
+import { UserPlus, Upload, Users, KeyRound, X, UserCog, RotateCcw, Search } from 'lucide-react';
 
 type UserRow = {
   id: string; email: string; fullName: string; role: string; userType: string;
@@ -38,6 +38,30 @@ export default function AdminUsersClient({ initialUsers, gates }: { initialUsers
   const [actionBusy, setActionBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const set = (k: string, v: string) => setForm(x => ({ ...x, [k]: v }));
+
+  // List filters (client-side)
+  const [userSearch, setUserSearch] = useState('');
+  const [userRole, setUserRole] = useState('');
+  const [userType, setUserType] = useState('');
+  const [userStatus, setUserStatus] = useState('');
+
+  const visibleUsers = users.filter(u => {
+    if (userRole && u.role !== userRole) return false;
+    if (userType && u.userType !== userType) return false;
+    if (userStatus === 'ACTIVE' && (!u.active || u.mustChangePassword)) return false;
+    if (userStatus === 'PENDING' && (!u.active || !u.mustChangePassword)) return false;
+    if (userStatus === 'INACTIVE' && u.active) return false;
+    if (userSearch) {
+      const q = userSearch.toLowerCase();
+      return (
+        u.fullName.toLowerCase().includes(q) ||
+        u.email.toLowerCase().includes(q) ||
+        (u.serviceNumber?.toLowerCase().includes(q) ?? false) ||
+        (u.resident?.houseNumber?.toLowerCase().includes(q) ?? false)
+      );
+    }
+    return true;
+  });
 
   async function submitCreate(e: React.FormEvent) {
     e.preventDefault();
@@ -334,9 +358,54 @@ export default function AdminUsersClient({ initialUsers, gates }: { initialUsers
 
       {/* LIST TAB */}
       {tab === 'list' && (
+        <>
+          {/* Filters */}
+          <Card>
+            <div className="p-4 flex flex-col gap-3">
+              <div className="relative">
+                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--muted-foreground)' }} />
+                <Input
+                  className="pl-9"
+                  value={userSearch}
+                  onChange={e => setUserSearch(e.target.value)}
+                  placeholder="Search name, email, service no., house…"
+                />
+              </div>
+              <div className="flex gap-2 flex-wrap">
+                {(['', 'ADMIN', 'GUARD', 'RESIDENT'] as const).map(r => (
+                  <button key={r} onClick={() => setUserRole(r)}
+                    className="px-3 py-1 rounded-lg text-xs font-semibold transition-colors"
+                    style={userRole === r ? { background: 'var(--sidebar)', color: 'white' } : { background: 'var(--muted)', color: 'var(--muted-foreground)' }}>
+                    {r || 'All roles'}
+                  </button>
+                ))}
+                <div className="w-px" style={{ background: 'var(--border)' }} />
+                {(['', 'PERSONNEL', 'CIVILIAN'] as const).map(t => (
+                  <button key={t} onClick={() => setUserType(t)}
+                    className="px-3 py-1 rounded-lg text-xs font-semibold transition-colors"
+                    style={userType === t ? { background: 'var(--sidebar)', color: 'white' } : { background: 'var(--muted)', color: 'var(--muted-foreground)' }}>
+                    {t || 'All types'}
+                  </button>
+                ))}
+                <div className="w-px" style={{ background: 'var(--border)' }} />
+                {(['', 'ACTIVE', 'PENDING', 'INACTIVE'] as const).map(s => (
+                  <button key={s} onClick={() => setUserStatus(s)}
+                    className="px-3 py-1 rounded-lg text-xs font-semibold transition-colors"
+                    style={userStatus === s ? { background: 'var(--sidebar)', color: 'white' } : { background: 'var(--muted)', color: 'var(--muted-foreground)' }}>
+                    {s === '' ? 'All statuses' : s === 'PENDING' ? 'Pending login' : s.charAt(0) + s.slice(1).toLowerCase()}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </Card>
+
         <Card>
           <CardHeader>
-            <CardTitle>All Accounts ({users.length})</CardTitle>
+            <CardTitle>
+              {visibleUsers.length === users.length
+                ? `All Accounts (${users.length})`
+                : `${visibleUsers.length} of ${users.length} accounts`}
+            </CardTitle>
           </CardHeader>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -348,7 +417,10 @@ export default function AdminUsersClient({ initialUsers, gates }: { initialUsers
                 </tr>
               </thead>
               <tbody>
-                {users.map(u => (
+                {visibleUsers.length === 0 && (
+                  <tr><td colSpan={6} className="px-4 py-10 text-center text-sm" style={{ color: 'var(--muted-foreground)' }}>No accounts match your filters.</td></tr>
+                )}
+                {visibleUsers.map(u => (
                   <tr key={u.id} className="hover:bg-muted/40 transition-colors" style={{ borderBottom: '1px solid var(--border)' }}>
                     <td className="px-4 py-3 whitespace-nowrap font-semibold">{u.fullName}</td>
                     <td className="px-4 py-3 whitespace-nowrap">
@@ -395,6 +467,7 @@ export default function AdminUsersClient({ initialUsers, gates }: { initialUsers
             </table>
           </div>
         </Card>
+        </>
       )}
     </div>
   );

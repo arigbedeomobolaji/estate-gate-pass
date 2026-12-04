@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { Search, X, Download, ChevronLeft, ChevronRight } from 'lucide-react';
+import { permitDisplayStatus } from '@/lib/permit-utils';
 
 type ChargeStatus = 'PENDING' | 'PAID' | 'WAIVED';
 
@@ -29,6 +30,7 @@ const CHARGE_STATUS_STYLES: Record<ChargeStatus, { label: string; bg: string; co
 export default function PermitsClient({ initial }: { initial: { permits: PermitRow[]; total: number; pages: number } }) {
   const [q, setQ] = useState('');
   const [status, setStatus] = useState('');
+  const [visitStatus, setVisitStatus] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [page, setPage] = useState(1);
@@ -55,15 +57,20 @@ export default function PermitsClient({ initial }: { initial: { permits: PermitR
     }
   }
 
-  async function search(p = 1) {
-    setBusy(true);
+  function buildParams(p = 1) {
     const params = new URLSearchParams();
     if (q) params.set('q', q);
     if (status) params.set('status', status);
+    if (visitStatus) params.set('visitStatus', visitStatus);
     if (dateFrom) params.set('from', dateFrom);
     if (dateTo) params.set('to', dateTo);
     params.set('page', String(p));
-    const res = await fetch(`/api/admin/permits?${params}`);
+    return params;
+  }
+
+  async function search(p = 1) {
+    setBusy(true);
+    const res = await fetch(`/api/admin/permits?${buildParams(p)}`);
     const d = await res.json();
     setBusy(false);
     setData(d);
@@ -71,17 +78,12 @@ export default function PermitsClient({ initial }: { initial: { permits: PermitR
   }
 
   function clear() {
-    setQ(''); setStatus(''); setDateFrom(''); setDateTo('');
+    setQ(''); setStatus(''); setVisitStatus(''); setDateFrom(''); setDateTo('');
     setTimeout(() => search(1), 0);
   }
 
   function exportCsv() {
-    const params = new URLSearchParams();
-    if (q) params.set('q', q);
-    if (status) params.set('status', status);
-    if (dateFrom) params.set('from', dateFrom);
-    if (dateTo) params.set('to', dateTo);
-    window.location.href = `/api/admin/export/permits?${params}`;
+    window.location.href = `/api/admin/export/permits?${buildParams(1)}`;
   }
 
   return (
@@ -106,7 +108,7 @@ export default function PermitsClient({ initial }: { initial: { permits: PermitR
             <div>
               <Label>Permit status</Label>
               <Select value={status} onChange={e => setStatus(e.target.value)}>
-                <option value="">All statuses</option>
+                <option value="">All</option>
                 <option value="APPROVED">Approved</option>
                 <option value="CANCELLED">Cancelled</option>
               </Select>
@@ -114,9 +116,21 @@ export default function PermitsClient({ initial }: { initial: { permits: PermitR
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
+              <Label>Visit status</Label>
+              <Select value={visitStatus} onChange={e => setVisitStatus(e.target.value)}>
+                <option value="">All</option>
+                <option value="EXPECTED">Expected</option>
+                <option value="INSIDE">Inside</option>
+                <option value="EXITED">Exited</option>
+                <option value="DENIED">Denied</option>
+              </Select>
+            </div>
+            <div>
               <Label>Visit date from</Label>
               <Input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} />
             </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <Label>Visit date to</Label>
               <Input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} />
@@ -186,7 +200,7 @@ export default function PermitsClient({ initial }: { initial: { permits: PermitR
                     <Badge status={p.visit?.status ?? 'EXPECTED'} />
                     {p.visit?.entryGate?.name && <div className="text-xs mt-0.5" style={{ color: 'var(--muted-foreground)' }}>{p.visit.entryGate.name}</div>}
                   </td>
-                  <td className="px-4 py-3 whitespace-nowrap"><Badge status={p.status} /></td>
+                  <td className="px-4 py-3 whitespace-nowrap"><Badge status={permitDisplayStatus(p.status, p.visit?.status)} /></td>
                   <td className="px-4 py-3 whitespace-nowrap">
                     {p.permitCategory === 'EXTENDED' ? (
                       <div className="flex items-center gap-2">

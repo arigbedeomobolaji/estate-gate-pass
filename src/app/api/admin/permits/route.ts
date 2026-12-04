@@ -8,6 +8,7 @@ export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const q = searchParams.get('q')?.trim() || '';
   const status = searchParams.get('status') || '';
+  const visitStatus = searchParams.get('visitStatus') || '';
   const dateFrom = searchParams.get('from') || '';
   const dateTo = searchParams.get('to') || '';
   const page = Math.max(1, Number(searchParams.get('page') || 1));
@@ -17,6 +18,9 @@ export async function GET(req: Request) {
 
   const where: any = {};
   if (status === 'APPROVED' || status === 'CANCELLED') where.status = status;
+  if (['EXPECTED', 'INSIDE', 'EXITED', 'DENIED'].includes(visitStatus)) {
+    where.visit = { status: visitStatus };
+  }
   if (dateFrom) where.visitDate = { ...(where.visitDate || {}), gte: new Date(`${dateFrom}T00:00:00.000Z`) };
   if (dateTo) where.visitDate = { ...(where.visitDate || {}), lte: new Date(`${dateTo}T23:59:59.999Z`) };
   if (q) {
