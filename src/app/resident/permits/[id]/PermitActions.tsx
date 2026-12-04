@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { Share2, ImageDown, FileDown, Check, Loader2 } from 'lucide-react';
+import { Share2, ImageDown, FileDown, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 
@@ -16,59 +16,52 @@ type Props = {
   timeWindow: string;
 };
 
-function buildShareText(p: Props) {
-  return [
-    `✅ NAF Base Access Permit`,
-    ``,
-    `Visitor:  ${p.visitorName}`,
-    `Phone:    ${p.visitorPhone}`,
-    ``,
-    `Date:     ${p.dateRange}`,
-    `Time:     ${p.timeWindow}`,
-    `Host:     ${p.residentName} · ${p.houseNumber}`,
-    `Purpose:  ${p.purpose}`,
-    ``,
-    `Permit No: ${p.permitNumber}`,
-    ``,
-    `Show this permit number at the gate or present the QR code from the resident's app.`,
-  ].join('\n');
-}
-
 async function fetchPermitImageBlob(permitId: string): Promise<Blob> {
   const res = await fetch(`/api/permits/${permitId}/image`);
   if (!res.ok) throw new Error(`Image generation failed: ${res.status}`);
   return res.blob();
 }
 
+function triggerBlobDownload(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 export default function PermitActions(props: Props) {
-  const [copied, setCopied] = useState(false);
+  const [shareBusy, setShareBusy] = useState(false);
   const [imgBusy, setImgBusy] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
 
   async function share() {
-    const text = buildShareText(props);
-    if (typeof navigator.share === 'function') {
-      try {
-        await navigator.share({ title: 'NAF Base Access Permit', text });
-        return;
-      } catch { /* user cancelled */ }
+    setShareBusy(true);
+    try {
+      const blob = await fetchPermitImageBlob(props.permitId);
+      const file = new File([blob], `permit-${props.permitNumber}.png`, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'NAF Base Access Permit' });
+      } else {
+        // Browser doesn't support file sharing — download the image instead
+        triggerBlobDownload(blob, `permit-${props.permitNumber}.png`);
+        toast.success('Image saved — share it from your files');
+      }
+    } catch (e: unknown) {
+      if (e instanceof Error && e.name !== 'AbortError') {
+        toast.error('Could not share permit. Try again.');
+      }
+    } finally {
+      setShareBusy(false);
     }
-    await navigator.clipboard.writeText(text);
-    setCopied(true);
-    toast.success('Permit details copied — paste into WhatsApp or SMS');
-    setTimeout(() => setCopied(false), 3000);
   }
 
   async function downloadImage() {
     setImgBusy(true);
     try {
       const blob = await fetchPermitImageBlob(props.permitId);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `permit-${props.permitNumber}.png`;
-      a.click();
-      URL.revokeObjectURL(url);
+      triggerBlobDownload(blob, `permit-${props.permitNumber}.png`);
     } catch (e) {
       console.error(e);
       toast.error('Could not generate image. Try again.');
@@ -112,13 +105,13 @@ export default function PermitActions(props: Props) {
     }
   }
 
-  const busy = imgBusy || pdfBusy;
+  const busy = shareBusy || imgBusy || pdfBusy;
 
   return (
     <div className="flex gap-2 flex-wrap mt-4">
       <Button variant="navy" onClick={share} disabled={busy}>
-        {copied ? <Check size={15} /> : <Share2 size={15} />}
-        {copied ? 'Copied!' : 'Share'}
+        {shareBusy ? <Loader2 size={15} className="animate-spin" /> : <Share2 size={15} />}
+        {shareBusy ? 'Preparing…' : 'Share'}
       </Button>
 
       <Button variant="outline" onClick={downloadImage} disabled={busy}>
