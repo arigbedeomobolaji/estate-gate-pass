@@ -15,6 +15,7 @@ import {
   CheckCircle, XCircle, AlertCircle, ScanLine, DoorOpen,
   LogIn, LogOut, UserCheck, Users, Clock, Search, WifiOff, User,
 } from 'lucide-react';
+import { permitDisplayStatus } from '@/lib/permit-utils';
 
 type Gate = { id: string; name: string };
 type VerifyResult = {
@@ -44,6 +45,7 @@ type SearchResult = {
   permitNumber: string;
   visitDate: string;
   status: string;
+  visitStatus: string;
   visitor: { fullName: string };
   resident: { fullName: string; houseNumber: string };
 };
@@ -96,6 +98,7 @@ export default function GuardClient({ assignedGateId, guardName }: { assignedGat
   // Visitor permit search
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
+  const [searchFilter, setSearchFilter] = useState<'ALL' | 'EXPECTED' | 'INSIDE' | 'EXITED' | 'CANCELLED'>('ALL');
   const [searchBusy, setSearchBusy] = useState(false);
   const [searchError, setSearchError] = useState('');
 
@@ -432,17 +435,17 @@ export default function GuardClient({ assignedGateId, guardName }: { assignedGat
       {/* Search by name */}
       <Card>
         <CardHeader>
-          <CardTitle>Search by name</CardTitle>
+          <CardTitle>Search permits</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           <div>
-            <Label>Search visitor / resident / house</Label>
+            <Label>Search visitor, resident, house number or permit no.</Label>
             <div className="flex gap-2 mt-1">
               <Input
                 value={searchQuery}
                 onChange={e => { setSearchQuery(e.target.value); setSearchError(''); }}
                 onKeyDown={e => e.key === 'Enter' && doSearch()}
-                placeholder="e.g. John Doe, House B12…"
+                placeholder="e.g. John Doe, House B12, EST-…"
               />
               <Button variant="navy" onClick={doSearch} disabled={searchBusy}>
                 <Search size={14} /> {searchBusy ? 'Searching…' : 'Search'}
@@ -453,29 +456,75 @@ export default function GuardClient({ assignedGateId, guardName }: { assignedGat
             )}
           </div>
 
-          {searchResults.length > 0 && (
-            <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--border)' }}>
-              {searchResults.map(r => (
-                <button
-                  key={r.id}
-                  onClick={() => pickSearchResult(r)}
-                  className="w-full text-left px-4 py-3 flex items-center justify-between gap-3 transition-colors hover:bg-muted/50"
-                  style={{ borderBottom: '1px solid var(--border)' }}
-                >
-                  <div>
-                    <div className="font-semibold text-sm">{r.visitor.fullName}</div>
-                    <div className="text-xs mt-0.5" style={{ color: 'var(--muted-foreground)' }}>
-                      {r.resident.fullName} · House {r.resident.houseNumber}
-                    </div>
+          {searchResults.length > 0 && (() => {
+            const FILTER_TABS = [
+              { key: 'ALL',       label: 'All' },
+              { key: 'EXPECTED',  label: 'Expected' },
+              { key: 'INSIDE',    label: 'Inside' },
+              { key: 'EXITED',    label: 'Exited' },
+              { key: 'CANCELLED', label: 'Cancelled' },
+            ] as const;
+
+            const counts: Record<string, number> = { ALL: searchResults.length };
+            for (const r of searchResults) {
+              const vs = r.visitStatus ?? 'EXPECTED';
+              counts[vs] = (counts[vs] ?? 0) + 1;
+            }
+
+            const visible = searchFilter === 'ALL'
+              ? searchResults
+              : searchResults.filter(r => (r.visitStatus ?? 'EXPECTED') === searchFilter);
+
+            return (
+              <>
+                <div className="flex gap-1 flex-wrap">
+                  {FILTER_TABS.map(t => (
+                    <button
+                      key={t.key}
+                      onClick={() => setSearchFilter(t.key)}
+                      className="px-3 py-1 rounded-lg text-xs font-semibold transition-colors"
+                      style={searchFilter === t.key
+                        ? { background: 'var(--sidebar)', color: 'white' }
+                        : { background: 'var(--muted)', color: 'var(--muted-foreground)' }
+                      }
+                    >
+                      {t.label}
+                      {counts[t.key === 'ALL' ? 'ALL' : t.key] != null && (
+                        <span className="ml-1.5 opacity-70">{counts[t.key === 'ALL' ? 'ALL' : t.key] ?? 0}</span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+
+                {visible.length === 0 ? (
+                  <p className="text-xs text-center py-3" style={{ color: 'var(--muted-foreground)' }}>No permits match this filter.</p>
+                ) : (
+                  <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--border)' }}>
+                    {visible.map(r => (
+                      <button
+                        key={r.id}
+                        onClick={() => pickSearchResult(r)}
+                        className="w-full text-left px-4 py-3 flex items-center justify-between gap-3 transition-colors hover:bg-muted/50"
+                        style={{ borderBottom: '1px solid var(--border)' }}
+                      >
+                        <div className="min-w-0">
+                          <div className="font-semibold text-sm">{r.visitor.fullName}</div>
+                          <div className="text-xs mt-0.5" style={{ color: 'var(--muted-foreground)' }}>
+                            {r.resident.fullName} · House {r.resident.houseNumber}
+                          </div>
+                        </div>
+                        <div className="text-right shrink-0 flex flex-col items-end gap-1">
+                          <Badge status={permitDisplayStatus(r.status, r.visitStatus)} />
+                          <div className="font-mono text-xs font-bold" style={{ color: 'var(--afit-navy)' }}>{r.permitNumber}</div>
+                          <div className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{r.visitDate}</div>
+                        </div>
+                      </button>
+                    ))}
                   </div>
-                  <div className="text-right shrink-0">
-                    <div className="font-mono text-xs font-bold" style={{ color: 'var(--afit-navy)' }}>{r.permitNumber}</div>
-                    <div className="text-xs mt-0.5" style={{ color: 'var(--muted-foreground)' }}>{r.visitDate}</div>
-                  </div>
-                </button>
-              ))}
-            </div>
-          )}
+                )}
+              </>
+            );
+          })()}
         </CardContent>
       </Card>
 

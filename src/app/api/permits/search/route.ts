@@ -25,30 +25,31 @@ export async function GET(req: Request) {
         { visitor: { fullName: { contains: q, mode: 'insensitive' } } },
         { resident: { user: { fullName: { contains: q, mode: 'insensitive' } } } },
         { resident: { houseNumber: { contains: q, mode: 'insensitive' } } },
+        { permitNumber: { contains: q, mode: 'insensitive' } },
       ],
     },
     include: {
       visitor: { select: { fullName: true } },
       resident: { select: { houseNumber: true, user: { select: { fullName: true } } } },
+      visit: { select: { status: true } },
     },
-    orderBy: [
-      { visitDate: 'desc' },
-    ],
-    take: 20,
+    orderBy: { visitDate: 'desc' },
+    take: 30,
   });
 
-  // Sort: today's permits first
+  // Sort: today's permits first, then rest
   const sorted = [
     ...permits.filter(p => p.visitDate >= todayStart && p.visitDate <= todayEnd),
     ...permits.filter(p => p.visitDate < todayStart || p.visitDate > todayEnd),
   ];
 
   return NextResponse.json({
-    permits: sorted.slice(0, 20).map(p => ({
+    permits: sorted.slice(0, 30).map(p => ({
       id: p.id,
       permitNumber: p.permitNumber,
       visitDate: p.visitDate.toISOString().slice(0, 10),
       status: p.status,
+      visitStatus: p.visit?.status ?? 'EXPECTED',
       visitor: { fullName: p.visitor.fullName },
       resident: { fullName: p.resident.user.fullName, houseNumber: p.resident.houseNumber },
     })),
