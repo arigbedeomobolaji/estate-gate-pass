@@ -3,7 +3,6 @@ import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import Badge from '@/components/ui/Badge';
 import { Input } from '@/components/ui/input';
-import { permitDisplayStatus } from '@/lib/permit-utils';
 import { Search } from 'lucide-react';
 
 type Permit = {
@@ -17,12 +16,12 @@ type Permit = {
   visit?: { status: string } | null;
 };
 
-const STATUS_TABS = ['All', 'Approved', 'Active', 'Completed', 'Cancelled'] as const;
+const STATUS_TABS = ['All', 'Expected', 'Inside', 'Exited', 'Denied', 'Cancelled'] as const;
 type Tab = typeof STATUS_TABS[number];
 
-function tabMatches(tab: Tab, derived: string) {
-  if (tab === 'All') return true;
-  return derived.toUpperCase() === tab.toUpperCase();
+function visitStatus(p: Permit): string {
+  if (p.status === 'CANCELLED') return 'CANCELLED';
+  return p.visit?.status ?? 'EXPECTED';
 }
 
 export default function PermitsClient({ permits }: { permits: Permit[] }) {
@@ -30,12 +29,11 @@ export default function PermitsClient({ permits }: { permits: Permit[] }) {
   const [tab, setTab] = useState<Tab>('All');
 
   const counts = useMemo(() => {
-    const c: Record<Tab, number> = { All: permits.length, Approved: 0, Active: 0, Completed: 0, Cancelled: 0 };
+    const c: Record<Tab, number> = { All: permits.length, Expected: 0, Inside: 0, Exited: 0, Denied: 0, Cancelled: 0 };
     for (const p of permits) {
-      const d = permitDisplayStatus(p.status, p.visit?.status);
-      for (const t of STATUS_TABS) {
-        if (t !== 'All' && tabMatches(t, d)) c[t]++;
-      }
+      const s = visitStatus(p);
+      const t = STATUS_TABS.find(t => t !== 'All' && t.toUpperCase() === s);
+      if (t) c[t]++;
     }
     return c;
   }, [permits]);
@@ -43,8 +41,7 @@ export default function PermitsClient({ permits }: { permits: Permit[] }) {
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return permits.filter(p => {
-      const derived = permitDisplayStatus(p.status, p.visit?.status);
-      if (!tabMatches(tab, derived)) return false;
+      if (tab !== 'All' && visitStatus(p) !== tab.toUpperCase()) return false;
       if (!q) return true;
       return (
         p.visitor.fullName.toLowerCase().includes(q) ||
@@ -116,7 +113,7 @@ export default function PermitsClient({ permits }: { permits: Permit[] }) {
                       {p.visitDate.slice(0, 10)}{p.visitEndDate ? ` – ${p.visitEndDate.slice(0, 10)}` : ''}
                     </td>
                     <td className="px-3 py-3 whitespace-nowrap">{p.permitCategory && <Badge status={p.permitCategory} />}</td>
-                    <td className="px-3 py-3 whitespace-nowrap"><Badge status={permitDisplayStatus(p.status, p.visit?.status)} /></td>
+                    <td className="px-3 py-3 whitespace-nowrap"><Badge status={visitStatus(p)} /></td>
                     <td className="px-5 py-3 text-right whitespace-nowrap">
                       <Link href={`/resident/permits/${p.id}`} className="text-sm font-medium" style={{ color: 'var(--afit-navy)' }}>View</Link>
                     </td>
