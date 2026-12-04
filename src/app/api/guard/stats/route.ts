@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
+import { validTimeWindow } from '@/lib/permit-utils';
 
 export async function GET() {
   const u = await getSession();
@@ -8,7 +9,7 @@ export async function GET() {
   }
 
   if (process.env.DEMO_MODE === 'true') {
-    return NextResponse.json({ insideCount: 3, expectedCount: 7, entriesToday: 5 });
+    return NextResponse.json({ insideCount: 3, expectedCount: 7, entriesToday: 5, overstayingCount: 0 });
   }
 
   const { prisma } = await import('@/lib/prisma');
@@ -16,29 +17,33 @@ export async function GET() {
   const todayStart = new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00.000Z');
   const todayEnd = new Date(new Date().toISOString().slice(0, 10) + 'T23:59:59.999Z');
 
-  const [insideCount, expectedCount, entriesToday] = await Promise.all([
-    // Visitors currently inside
-    prisma.visit.count({
+  const [insideVisits, expectedCount, entriesToday] = await Promise.all([
+    prisma.visit.findMany({
       where: { status: 'INSIDE' },
+      include: {
+        permit: { select: { startTime: true, endTime: true, visitDate: true, visitEndDate: true } },
+      },
     }),
-    // Permits for today with no visit yet OR visit status EXPECTED
     prisma.permit.count({
       where: {
         visitDate: { gte: todayStart, lte: todayEnd },
         status: 'APPROVED',
-        OR: [
-          { visit: null },
-          { visit: { status: 'EXPECTED' } },
-        ],
+        OR: [{ visit: null }, { visit: { status: 'EXPECTED' } }],
       },
     }),
-    // Visits where entry happened today
-    prisma.visit.count({
-      where: {
-        entryAt: { gte: todayStart, lte: todayEnd },
-      },
-    }),
+    prisma.visit.count({ where: { entryAt: { gte: todayStart, lte: todayEnd } } }),
   ]);
 
-  return NextResponse.json({ insideCount, expectedCount, entriesToday });
+  const now = new Date();
+  const overstayingCount = insideVisits.filter(v =>
+    validTimeWindow(
+      v.permit.visitDate.toISOString().slice(0, 10),
+      v.permit.startTime,
+      v.permit.endTime,
+      now,
+      v.permit.visitEndDate?.toISOString().slice(0, 10),
+    ) === 'EXPIRED'
+  ).length;
+
+  return NextResponse.json({ insideCount: insideVisits.length, expectedCount, entriesToday, overstayingCount });
 }

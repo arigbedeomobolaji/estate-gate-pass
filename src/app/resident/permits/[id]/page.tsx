@@ -5,6 +5,7 @@ import PageHeader from '@/components/PageHeader';
 import Badge from '@/components/ui/Badge';
 import QRCode from 'qrcode';
 import { fetchPermits } from '@/lib/data';
+import { isOverstaying } from '@/lib/permit-utils';
 import PermitActions from './PermitActions';
 
 export default async function PermitPage({ params }: { params: Promise<{ id: string }> }) {
@@ -79,7 +80,11 @@ export default async function PermitPage({ params }: { params: Promise<{ id: str
               <div className="text-sm truncate" style={{ color: 'oklch(1 0 0 / 0.6)' }}>{p.visitor.phone}</div>
             </div>
             <div className="flex gap-2 shrink-0">
-              <Badge status={p.status === 'CANCELLED' ? 'CANCELLED' : (p.visit?.status ?? 'EXPECTED')} />
+              <Badge status={
+                p.status === 'CANCELLED' ? 'CANCELLED'
+                : p.visit?.status === 'INSIDE' && isOverstaying(p.visitDate.slice(0, 10), p.startTime, p.endTime, p.visitEndDate?.slice(0, 10)) ? 'OVERSTAYING'
+                : (p.visit?.status ?? 'EXPECTED')
+              } />
               {p.permitCategory && <Badge status={p.permitCategory} />}
             </div>
           </div>

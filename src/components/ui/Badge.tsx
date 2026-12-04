@@ -24,7 +24,8 @@ const MAP: Record<string, { cls: string; text: string }> = {
   PENDING:       { cls: 'bg-amber-50 text-amber-700 border-amber-200', text: 'Pending' },
   PAID:          { cls: 'bg-emerald-50 text-emerald-700 border-emerald-200', text: 'Paid' },
   WAIVED:        { cls: 'bg-slate-50 text-slate-600 border-slate-200', text: 'Waived' },
-  NOT_YET_VALID: { cls: 'bg-amber-50 text-amber-700 border-amber-200', text: 'Not Yet Valid' },
+  NOT_YET_VALID:  { cls: 'bg-amber-50 text-amber-700 border-amber-200', text: 'Not Yet Valid' },
+  OVERSTAYING:    { cls: 'bg-orange-50 text-orange-700 border-orange-200', text: 'Overstaying' },
   UNPAID:        { cls: 'bg-red-50 text-red-600 border-red-200', text: 'Unpaid' },
 };
 

@@ -45,6 +45,16 @@ export function permitDisplayStatus(permitStatus: string, visitStatus?: string |
   }
 }
 
+export function isOverstaying(
+  visitDate: string,
+  startTime: string,
+  endTime: string,
+  visitEndDate?: string | null,
+  now = new Date(),
+): boolean {
+  return validTimeWindow(visitDate, startTime, endTime, now, visitEndDate ?? undefined) === 'EXPIRED';
+}
+
 export function calcPermitCategory(
   visitDate: string,
   visitEndDate: string | null,

@@ -21,6 +21,7 @@ type Gate = { id: string; name: string };
 type VerifyResult = {
   ok: boolean;
   code: string;
+  overstaying?: boolean;
   _cached?: boolean;
   _cacheAgeSeconds?: number;
   permit?: {
@@ -50,7 +51,7 @@ type SearchResult = {
   resident: { fullName: string; houseNumber: string };
 };
 
-type GuardStats = { insideCount: number; expectedCount: number; entriesToday: number };
+type GuardStats = { insideCount: number; expectedCount: number; entriesToday: number; overstayingCount: number };
 
 type DepResult = {
   id: string; passNumber: string; fullName: string; photoUrl: string | null;
@@ -290,7 +291,13 @@ export default function GuardClient({ assignedGateId, guardName }: { assignedGat
             <div className="text-xl font-extrabold" style={{ color: 'oklch(0.42 0.14 145)' }}>
               {stats ? stats.insideCount : '—'}
             </div>
-            <div className="text-xs mt-0.5" style={{ color: 'var(--muted-foreground)' }}>Currently inside</div>
+            {stats && stats.overstayingCount > 0 ? (
+              <div className="text-xs mt-0.5 font-semibold" style={{ color: 'oklch(0.52 0.18 50)' }}>
+                {stats.overstayingCount} overstaying
+              </div>
+            ) : (
+              <div className="text-xs mt-0.5" style={{ color: 'var(--muted-foreground)' }}>Currently inside</div>
+            )}
           </CardContent>
         </Card>
 
@@ -451,6 +458,14 @@ export default function GuardClient({ assignedGateId, guardName }: { assignedGat
                     <XCircle size={13} className="inline mr-1.5 align-middle" />
                     Deny entry
                   </button>
+                )}
+
+                {/* Overstay warning */}
+                {result.overstaying && !result._cached && (
+                  <div className="rounded-xl px-4 py-3 text-sm flex items-start gap-2" style={{ background: 'oklch(0.69 0.155 73 / 0.08)', border: '1px solid oklch(0.69 0.155 73 / 0.25)', color: 'oklch(0.44 0.13 73)' }}>
+                    <AlertCircle size={15} className="shrink-0 mt-0.5" />
+                    <span>Permitted time window has elapsed — please record exit or take appropriate action.</span>
+                  </div>
                 )}
 
                 {/* Mark Exit */}

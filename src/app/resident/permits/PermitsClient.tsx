@@ -3,6 +3,7 @@ import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import Badge from '@/components/ui/Badge';
 import { Input } from '@/components/ui/input';
+import { isOverstaying } from '@/lib/permit-utils';
 import { Search } from 'lucide-react';
 
 type Permit = {
@@ -10,17 +11,22 @@ type Permit = {
   permitNumber: string;
   visitDate: string;
   visitEndDate?: string;
+  startTime: string;
+  endTime: string;
   permitCategory?: string;
   status: string;
   visitor: { fullName: string };
   visit?: { status: string } | null;
 };
 
-const STATUS_TABS = ['All', 'Expected', 'Inside', 'Exited', 'Denied', 'Cancelled'] as const;
+const STATUS_TABS = ['All', 'Expected', 'Inside', 'Overstaying', 'Exited', 'Denied', 'Cancelled'] as const;
 type Tab = typeof STATUS_TABS[number];
 
 function visitStatus(p: Permit): string {
   if (p.status === 'CANCELLED') return 'CANCELLED';
+  if (p.visit?.status === 'INSIDE' && isOverstaying(
+    p.visitDate.slice(0, 10), p.startTime, p.endTime, p.visitEndDate?.slice(0, 10)
+  )) return 'OVERSTAYING';
   return p.visit?.status ?? 'EXPECTED';
 }
 
@@ -29,7 +35,7 @@ export default function PermitsClient({ permits }: { permits: Permit[] }) {
   const [tab, setTab] = useState<Tab>('All');
 
   const counts = useMemo(() => {
-    const c: Record<Tab, number> = { All: permits.length, Expected: 0, Inside: 0, Exited: 0, Denied: 0, Cancelled: 0 };
+    const c: Record<Tab, number> = { All: permits.length, Expected: 0, Inside: 0, Overstaying: 0, Exited: 0, Denied: 0, Cancelled: 0 };
     for (const p of permits) {
       const s = visitStatus(p);
       const t = STATUS_TABS.find(t => t !== 'All' && t.toUpperCase() === s);

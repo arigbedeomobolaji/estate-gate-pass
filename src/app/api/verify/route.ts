@@ -36,10 +36,12 @@ export async function POST(req: Request) {
       );
 
   const used = p.visit?.status === 'INSIDE' || p.visit?.status === 'EXITED';
+  const overstaying = p.visit?.status === 'INSIDE' && code === 'EXPIRED';
 
   return NextResponse.json({
     ok: code === 'VALID' && !used,
     code: used ? 'ALREADY_USED' : code,
+    overstaying,
     permit: {
       id: p.id,
       permitNumber: p.permitNumber,
