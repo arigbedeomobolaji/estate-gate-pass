@@ -7,11 +7,20 @@ export function validTimeWindow(
   now = new Date(),
   endDate?: string,
 ): string {
-  const today = now.toISOString().slice(0, 10);
+  // Permit times are entered and interpreted in Nigeria time (WAT = UTC+1).
+  // Vercel servers run UTC — using toISOString()/getHours() would be 1 h behind.
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Africa/Lagos',
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hour12: false,
+  }).formatToParts(now);
+  const get = (t: string) => parts.find(p => p.type === t)?.value ?? '00';
+  const today = `${get('year')}-${get('month')}-${get('day')}`;
+  const m = parseInt(get('hour'), 10) * 60 + parseInt(get('minute'), 10);
+
   const rangeEnd = endDate || date;
   if (today < date) return 'NOT_YET_VALID';
   if (today > rangeEnd) return 'EXPIRED';
-  const m = now.getHours() * 60 + now.getMinutes();
   const s = Number(start.slice(0, 2)) * 60 + Number(start.slice(3));
   const e = Number(end.slice(0, 2)) * 60 + Number(end.slice(3));
   return m < s ? 'NOT_YET_VALID' : m > e ? 'EXPIRED' : 'VALID';
