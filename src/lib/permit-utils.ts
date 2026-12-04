@@ -26,6 +26,17 @@ export function validTimeWindow(
   return m < s ? 'NOT_YET_VALID' : m > e ? 'EXPIRED' : 'VALID';
 }
 
+/** Derives a single meaningful status from permit + visit state. */
+export function permitDisplayStatus(permitStatus: string, visitStatus?: string | null): string {
+  if (permitStatus === 'CANCELLED') return 'CANCELLED';
+  switch (visitStatus) {
+    case 'INSIDE':  return 'ACTIVE';
+    case 'EXITED':  return 'COMPLETED';
+    case 'DENIED':  return 'DENIED';
+    default:        return 'APPROVED';
+  }
+}
+
 export function calcPermitCategory(
   visitDate: string,
   visitEndDate: string | null,

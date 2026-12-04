@@ -8,6 +8,7 @@ import Badge from '@/components/ui/Badge';
 import { Button } from '@/components/ui/button';
 import PushOptIn from '@/components/PushOptIn';
 import { fetchPermits } from '@/lib/data';
+import { permitDisplayStatus } from '@/lib/permit';
 import { Users, Clock, CheckCircle, FileText, Plus, ArrowRight } from 'lucide-react';
 
 export default async function Resident() {
@@ -66,7 +67,7 @@ export default async function Resident() {
                   <tr key={p.id} className="hover:bg-muted/40 transition-colors" style={{ borderBottom: '1px solid var(--border)' }}>
                     <td className="px-5 py-3 font-semibold whitespace-nowrap">{p.visitor.fullName}</td>
                     <td className="px-5 py-3 whitespace-nowrap" style={{ color: 'var(--muted-foreground)' }}>{p.startTime}–{p.endTime}</td>
-                    <td className="px-5 py-3 whitespace-nowrap"><Badge status={p.visit?.status ?? p.status} /></td>
+                    <td className="px-5 py-3 whitespace-nowrap"><Badge status={permitDisplayStatus(p.status, p.visit?.status)} /></td>
                     <td className="px-5 py-3 text-right whitespace-nowrap">
                       <Link href={`/resident/permits/${p.id}`} className="text-sm font-semibold flex items-center justify-end gap-1 transition-opacity hover:opacity-70" style={{ color: 'var(--afit-navy)' }}>
                         View <ArrowRight size={12} />

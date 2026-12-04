@@ -5,6 +5,7 @@ import AppShell from '@/components/layout/AppShell';
 import PageHeader from '@/components/PageHeader';
 import Badge from '@/components/ui/Badge';
 import { fetchPermits } from '@/lib/data';
+import { permitDisplayStatus } from '@/lib/permit';
 
 export default async function Permits() {
   const u = await getSession();
@@ -51,7 +52,7 @@ export default async function Permits() {
                     <td className="px-3 py-3 whitespace-nowrap font-medium">{p.visitor.fullName}</td>
                     <td className="px-3 py-3 whitespace-nowrap" style={{ color: 'var(--muted-foreground)' }}>{p.visitDate.slice(0, 10)}</td>
                     <td className="px-3 py-3 whitespace-nowrap">{p.permitCategory && <Badge status={p.permitCategory} />}</td>
-                    <td className="px-3 py-3 whitespace-nowrap"><Badge status={p.status} /></td>
+                    <td className="px-3 py-3 whitespace-nowrap"><Badge status={permitDisplayStatus(p.status, p.visit?.status)} /></td>
                     <td className="px-5 py-3 text-right whitespace-nowrap">
                       <Link href={`/resident/permits/${p.id}`} className="text-sm font-medium" style={{ color: 'var(--afit-navy)' }}>View</Link>
                     </td>

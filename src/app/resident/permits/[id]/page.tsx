@@ -5,6 +5,7 @@ import PageHeader from '@/components/PageHeader';
 import Badge from '@/components/ui/Badge';
 import QRCode from 'qrcode';
 import { fetchPermits } from '@/lib/data';
+import { permitDisplayStatus } from '@/lib/permit';
 import PermitActions from './PermitActions';
 
 export default async function PermitPage({ params }: { params: Promise<{ id: string }> }) {
@@ -79,7 +80,7 @@ export default async function PermitPage({ params }: { params: Promise<{ id: str
               <div className="text-sm truncate" style={{ color: 'oklch(1 0 0 / 0.6)' }}>{p.visitor.phone}</div>
             </div>
             <div className="flex gap-2 shrink-0">
-              <Badge status={p.status} />
+              <Badge status={permitDisplayStatus(p.status, p.visit?.status)} />
               {p.permitCategory && <Badge status={p.permitCategory} />}
             </div>
           </div>
@@ -95,10 +96,6 @@ export default async function PermitPage({ params }: { params: Promise<{ id: str
                     <div className="text-sm font-medium">{f.value}</div>
                   </div>
                 ))}
-                <div>
-                  <div className="text-xs font-semibold uppercase tracking-widest mb-1" style={{ color: 'var(--muted-foreground)' }}>Visit Status</div>
-                  <Badge status={p.visit?.status ?? 'EXPECTED'} />
-                </div>
               </div>
             </div>
 
