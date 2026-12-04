@@ -48,7 +48,7 @@ export async function POST(req: Request) {
   try {
     const input = schema.parse(await req.json());
 
-    if (input.startTime >= input.endTime) {
+    if (!input.visitEndDate && input.startTime >= input.endTime) {
       return NextResponse.json({ error: 'Start time must be before end time' }, { status: 400 });
     }
     if (input.visitEndDate && input.visitEndDate < input.visitDate) {
