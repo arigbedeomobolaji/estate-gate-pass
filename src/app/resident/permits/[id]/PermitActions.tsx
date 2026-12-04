@@ -136,7 +136,7 @@ export default function PermitActions(props: Props) {
   }
 
   const busy = shareBusy || imgBusy || pdfBusy || cancelBusy;
-  const cancellable = props.status !== 'CANCELLED';
+  const cancellable = props.status !== 'CANCELLED' && props.visitStatus !== 'INSIDE' && props.visitStatus !== 'EXITED';
   const editable = props.status !== 'CANCELLED' && (!props.visitStatus || props.visitStatus === 'EXPECTED');
 
   return (
