@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import QrScanner from './QrScanner';
 import Badge from '@/components/ui/Badge';
@@ -95,6 +95,8 @@ export default function GuardClient({ assignedGateId, guardName }: { assignedGat
   const [denyReason, setDenyReason] = useState('');
   const [denyBusy, setDenyBusy] = useState(false);
 
+  const primaryBtnRef = useRef<HTMLButtonElement>(null);
+
   // Visitor permit search
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
@@ -108,6 +110,15 @@ export default function GuardClient({ assignedGateId, guardName }: { assignedGat
   const [clBusy, setClBusy] = useState(false);
   const [clError, setClError] = useState('');
   const [clActionBusy, setClActionBusy] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!result || result._cached) return;
+    const hasAction =
+      result.ok ||
+      result.code === 'NOT_YET_VALID' ||
+      (!result.ok && result.code !== 'NOT_YET_VALID' && result.permit?.visit?.status === 'INSIDE');
+    if (hasAction) setTimeout(() => primaryBtnRef.current?.focus(), 60);
+  }, [result]);
 
   async function loadStats() {
     try {
@@ -364,20 +375,30 @@ export default function GuardClient({ assignedGateId, guardName }: { assignedGat
           {p && (
             <>
               <div className="flex items-start gap-4 mb-5">
-                {p.visitorPhotoUrl && (
+                {p.visitorPhotoUrl ? (
                   <img
                     src={p.visitorPhotoUrl}
                     alt={`Photo of ${p.visitor.fullName}`}
-                    className="w-20 h-20 rounded-xl object-cover shrink-0"
+                    className="w-24 h-24 rounded-xl object-cover shrink-0"
                     style={{ border: '2px solid white', boxShadow: '0 2px 8px rgba(0,0,0,0.12)' }}
                   />
+                ) : (
+                  <div className="w-24 h-24 rounded-xl shrink-0 flex items-center justify-center" style={{ background: 'oklch(0.38 0.28 265 / 0.1)' }}>
+                    <User size={32} style={{ color: 'var(--afit-navy)' }} />
+                  </div>
                 )}
                 <div>
-                  <div className="text-xl font-extrabold tracking-tight">{p.visitor.fullName}</div>
+                  <div className="text-2xl font-extrabold tracking-tight leading-tight">{p.visitor.fullName}</div>
                   <div className="text-sm mt-0.5" style={{ color: 'var(--muted-foreground)' }}>{p.visitor.phone}</div>
                   <div className="text-sm mt-2">
                     Visiting <strong>{p.resident.fullName}</strong> · House {p.resident.houseNumber}
                   </div>
+                  {p.visit?.status === 'INSIDE' && p.visit.entryAt && (
+                    <div className="text-xs font-semibold mt-1.5 flex items-center gap-1" style={{ color: 'oklch(0.32 0.12 145)' }}>
+                      <CheckCircle size={12} />
+                      Inside since {new Date(p.visit.entryAt).toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit' })}
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -396,32 +417,58 @@ export default function GuardClient({ assignedGateId, guardName }: { assignedGat
                 ))}
               </div>
 
-              {p.visit && <div className="mb-4"><Badge status={p.visit.status} /></div>}
+              {p.visit && p.visit.status !== 'INSIDE' && <div className="mb-4"><Badge status={p.visit.status} /></div>}
 
-              <div className="flex gap-3 flex-wrap">
-                {(result.ok || result.code === 'NOT_YET_VALID') && !result._cached && (
-                  <>
-                    <Button variant="navy" onClick={entry}>
-                      <LogIn size={15} />
-                      {result.code === 'NOT_YET_VALID' ? 'Override & grant entry' : 'Grant entry'}
-                    </Button>
-                    <Button variant="destructive" onClick={() => setDenyOpen(true)}>
-                      <XCircle size={15} /> Deny entry
-                    </Button>
-                  </>
-                )}
+              <div className="flex flex-col gap-2 mt-2">
+                {/* NOT_YET_VALID callout */}
                 {result.code === 'NOT_YET_VALID' && !result._cached && (
-                  <p className="w-full text-xs font-semibold mt-1" style={{ color: 'oklch(0.46 0.14 73)' }}>
-                    Window starts at {p?.startTime} — guard override will be logged.
-                  </p>
+                  <div className="rounded-xl px-4 py-3 text-sm flex items-start gap-2" style={{ background: 'oklch(0.69 0.155 73 / 0.08)', border: '1px solid oklch(0.69 0.155 73 / 0.25)', color: 'oklch(0.44 0.13 73)' }}>
+                    <AlertCircle size={15} className="shrink-0 mt-0.5" />
+                    <span>Window starts at <strong>{p.startTime}</strong> — override will be logged.</span>
+                  </div>
                 )}
+
+                {/* Primary CTA: Grant Entry */}
+                {(result.ok || result.code === 'NOT_YET_VALID') && !result._cached && (
+                  <button
+                    ref={primaryBtnRef}
+                    onClick={entry}
+                    className="w-full rounded-xl py-4 text-base font-bold flex items-center justify-center gap-2.5 active:opacity-80 transition-opacity"
+                    style={{ background: result.code === 'NOT_YET_VALID' ? 'oklch(0.62 0.155 73)' : 'var(--afit-navy)', color: 'white' }}
+                  >
+                    <LogIn size={18} />
+                    {result.code === 'NOT_YET_VALID' ? 'Override & Grant Entry' : 'Grant Entry'}
+                  </button>
+                )}
+
+                {/* Secondary: Deny */}
+                {(result.ok || result.code === 'NOT_YET_VALID') && !result._cached && (
+                  <button
+                    onClick={() => setDenyOpen(true)}
+                    className="w-full text-sm font-semibold py-2 rounded-xl transition-colors"
+                    style={{ color: 'oklch(0.42 0.18 27)' }}
+                  >
+                    <XCircle size={13} className="inline mr-1.5 align-middle" />
+                    Deny entry
+                  </button>
+                )}
+
+                {/* Mark Exit */}
                 {!result.ok && result.code !== 'NOT_YET_VALID' && p.visit?.status === 'INSIDE' && !result._cached && (
-                  <Button variant="navy" onClick={exit}>
-                    <LogOut size={15} /> Mark exit
-                  </Button>
+                  <button
+                    ref={primaryBtnRef}
+                    onClick={exit}
+                    className="w-full rounded-xl py-4 text-base font-bold flex items-center justify-center gap-2.5 active:opacity-80 transition-opacity"
+                    style={{ background: 'oklch(0.42 0.14 145)', color: 'white' }}
+                  >
+                    <LogOut size={18} />
+                    Mark Exit
+                  </button>
                 )}
+
+                {/* Offline */}
                 {result._cached && (
-                  <p className="text-xs font-semibold" style={{ color: 'oklch(0.46 0.14 73)' }}>
+                  <p className="text-xs font-semibold text-center py-2" style={{ color: 'oklch(0.46 0.14 73)' }}>
                     <WifiOff size={12} className="inline mr-1" />
                     Reconnect to record entry or exit
                   </p>
