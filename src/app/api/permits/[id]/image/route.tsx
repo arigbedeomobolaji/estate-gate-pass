@@ -115,15 +115,13 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <div style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: 0.6 }}>Time Window</div>
-                <div style={{ fontSize: 13, fontWeight: 600, color: '#0f172a' }}>{permit.startTime} – {permit.endTime}</div>
+                <div style={{ fontSize: 13, fontWeight: 600, color: '#0f172a' }}>{`${permit.startTime} – ${permit.endTime}`}</div>
               </div>
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <div style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: 0.6 }}>Visiting</div>
-              <div style={{ fontSize: 13, fontWeight: 600, color: '#0f172a' }}>
-                {permit.resident.user.fullName} · {permit.resident.houseNumber}
-              </div>
+              <div style={{ fontSize: 13, fontWeight: 600, color: '#0f172a' }}>{`${permit.resident.user.fullName} · ${permit.resident.houseNumber}`}</div>
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
