@@ -126,6 +126,7 @@ export default async function PermitPage({ params }: { params: Promise<{ id: str
           dateRange={dateRange}
           timeWindow={`${p.startTime}–${p.endTime}`}
           status={p.status}
+          visitStatus={p.visit?.status}
         />
       </div>
     </AppShell>

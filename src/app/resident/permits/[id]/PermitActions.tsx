@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Share2, ImageDown, FileDown, Loader2, XCircle } from 'lucide-react';
+import { Share2, ImageDown, FileDown, Loader2, XCircle, Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { toast } from 'sonner';
@@ -17,6 +17,7 @@ type Props = {
   dateRange: string;
   timeWindow: string;
   status: string;
+  visitStatus?: string | null;
 };
 
 async function fetchPermitImageBlob(permitId: string): Promise<Blob> {
@@ -136,6 +137,7 @@ export default function PermitActions(props: Props) {
 
   const busy = shareBusy || imgBusy || pdfBusy || cancelBusy;
   const cancellable = props.status !== 'CANCELLED';
+  const editable = props.status !== 'CANCELLED' && (!props.visitStatus || props.visitStatus === 'EXPECTED');
 
   return (
     <>
@@ -154,6 +156,13 @@ export default function PermitActions(props: Props) {
           {pdfBusy ? <Loader2 size={15} className="animate-spin" /> : <FileDown size={15} />}
           {pdfBusy ? 'Generating…' : 'Download PDF'}
         </Button>
+
+        {editable && (
+          <Button variant="outline" onClick={() => router.push(`/resident/permits/${props.permitId}/edit`)} disabled={busy}>
+            <Pencil size={15} />
+            Edit
+          </Button>
+        )}
 
         {cancellable && (
           <Button variant="destructive" onClick={() => setConfirmOpen(true)} disabled={busy}>

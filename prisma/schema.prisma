@@ -43,6 +43,7 @@ enum VisitStatus {
 
 enum AuditAction {
   CREATE_PERMIT
+  UPDATE_PERMIT
   CANCEL_PERMIT
   GRANT_ENTRY
   DENY_ENTRY
