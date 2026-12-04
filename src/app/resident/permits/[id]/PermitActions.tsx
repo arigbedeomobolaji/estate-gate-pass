@@ -1,7 +1,9 @@
 'use client';
 import { useState } from 'react';
-import { Share2, ImageDown, FileDown, Loader2 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Share2, ImageDown, FileDown, Loader2, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { toast } from 'sonner';
 
 type Props = {
@@ -14,6 +16,7 @@ type Props = {
   purpose: string;
   dateRange: string;
   timeWindow: string;
+  status: string;
 };
 
 async function fetchPermitImageBlob(permitId: string): Promise<Blob> {
@@ -32,9 +35,12 @@ function triggerBlobDownload(blob: Blob, filename: string) {
 }
 
 export default function PermitActions(props: Props) {
+  const router = useRouter();
   const [shareBusy, setShareBusy] = useState(false);
   const [imgBusy, setImgBusy] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [cancelBusy, setCancelBusy] = useState(false);
 
   async function share() {
     setShareBusy(true);
@@ -67,6 +73,29 @@ export default function PermitActions(props: Props) {
       toast.error('Could not generate image. Try again.');
     } finally {
       setImgBusy(false);
+    }
+  }
+
+  async function cancelPermit() {
+    setCancelBusy(true);
+    try {
+      const res = await fetch('/api/permits/cancel', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ permitId: props.permitId }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error ?? 'Could not cancel permit.');
+        return;
+      }
+      toast.success('Permit cancelled.');
+      setConfirmOpen(false);
+      router.refresh();
+    } catch {
+      toast.error('Network error — try again.');
+    } finally {
+      setCancelBusy(false);
     }
   }
 
@@ -105,24 +134,46 @@ export default function PermitActions(props: Props) {
     }
   }
 
-  const busy = shareBusy || imgBusy || pdfBusy;
+  const busy = shareBusy || imgBusy || pdfBusy || cancelBusy;
+  const cancellable = props.status !== 'CANCELLED';
 
   return (
-    <div className="flex gap-2 flex-wrap mt-4">
-      <Button variant="navy" onClick={share} disabled={busy}>
-        {shareBusy ? <Loader2 size={15} className="animate-spin" /> : <Share2 size={15} />}
-        {shareBusy ? 'Preparing…' : 'Share'}
-      </Button>
+    <>
+      <div className="flex gap-2 flex-wrap mt-4">
+        <Button variant="navy" onClick={share} disabled={busy}>
+          {shareBusy ? <Loader2 size={15} className="animate-spin" /> : <Share2 size={15} />}
+          {shareBusy ? 'Preparing…' : 'Share'}
+        </Button>
 
-      <Button variant="outline" onClick={downloadImage} disabled={busy}>
-        {imgBusy ? <Loader2 size={15} className="animate-spin" /> : <ImageDown size={15} />}
-        {imgBusy ? 'Generating…' : 'Download Image'}
-      </Button>
+        <Button variant="outline" onClick={downloadImage} disabled={busy}>
+          {imgBusy ? <Loader2 size={15} className="animate-spin" /> : <ImageDown size={15} />}
+          {imgBusy ? 'Generating…' : 'Download Image'}
+        </Button>
 
-      <Button variant="outline" onClick={downloadPDF} disabled={busy}>
-        {pdfBusy ? <Loader2 size={15} className="animate-spin" /> : <FileDown size={15} />}
-        {pdfBusy ? 'Generating…' : 'Download PDF'}
-      </Button>
-    </div>
+        <Button variant="outline" onClick={downloadPDF} disabled={busy}>
+          {pdfBusy ? <Loader2 size={15} className="animate-spin" /> : <FileDown size={15} />}
+          {pdfBusy ? 'Generating…' : 'Download PDF'}
+        </Button>
+
+        {cancellable && (
+          <Button variant="destructive" onClick={() => setConfirmOpen(true)} disabled={busy}>
+            <XCircle size={15} />
+            Cancel Permit
+          </Button>
+        )}
+      </div>
+
+      <ConfirmDialog
+        open={confirmOpen}
+        title="Cancel this permit?"
+        description={`This will permanently cancel the permit for ${props.visitorName}. The visitor will no longer be able to use it at the gate.`}
+        confirmLabel="Yes, cancel permit"
+        cancelLabel="Keep permit"
+        destructive
+        loading={cancelBusy}
+        onConfirm={cancelPermit}
+        onCancel={() => setConfirmOpen(false)}
+      />
+    </>
   );
 }
