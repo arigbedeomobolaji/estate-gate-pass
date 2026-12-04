@@ -31,8 +31,10 @@ export async function POST(req: Request) {
         p.visitEndDate?.toISOString().slice(0, 10),
       );
 
-  if (code !== 'VALID' || p.visit?.status !== 'EXPECTED') {
-    return NextResponse.json({ error: code === 'VALID' ? 'ALREADY_USED' : code }, { status: 409 });
+  // NOT_YET_VALID is allowed — guard has already seen the warning and chosen to override
+  const allowedCode = code === 'VALID' || code === 'NOT_YET_VALID';
+  if (!allowedCode || p.visit?.status !== 'EXPECTED') {
+    return NextResponse.json({ error: allowedCode ? 'ALREADY_USED' : code }, { status: 409 });
   }
 
   const gate = gateId || u.guard.assignedGateId;

@@ -2,9 +2,9 @@
 // Level 1: static asset cache + page cache
 // Level 2: POST /api/verify cached per-token for 10 minutes
 
-const CACHE_STATIC = 'naf-static-v1';   // immutable /_next/static/ files
-const CACHE_PAGES  = 'naf-pages-v1';    // app HTML pages
-const CACHE_VERIFY = 'naf-verify-v1';   // permit verify results
+const CACHE_STATIC = 'naf-static-v2';   // immutable /_next/static/ files
+const CACHE_PAGES  = 'naf-pages-v2';    // app HTML pages
+const CACHE_VERIFY = 'naf-verify-v2';   // permit verify results
 const ALL_CACHES   = [CACHE_STATIC, CACHE_PAGES, CACHE_VERIFY];
 const VERIFY_TTL   = 10 * 60 * 1000;   // 10 minutes in ms
 
@@ -35,6 +35,13 @@ self.addEventListener('fetch', e => {
   // Level 2 — intercept POST /api/verify before the GET-only guard below
   if (url.pathname === '/api/verify' && e.request.method === 'POST') {
     e.respondWith(handleVerify(e.request));
+    return;
+  }
+
+  // Bust the verify cache when entry or exit is recorded so the next
+  // verifyToken call always gets a fresh status from the server.
+  if ((url.pathname === '/api/visits/entry' || url.pathname === '/api/visits/exit') && e.request.method === 'POST') {
+    e.respondWith(bustAndFetch(e.request));
     return;
   }
 
@@ -140,6 +147,14 @@ async function handleVerify(request) {
       { status: 503, headers: { 'content-type': 'application/json' } }
     );
   }
+}
+
+// ── Entry/exit: clear verify cache then forward ───────────────────────────
+async function bustAndFetch(request) {
+  // We don't know the token at this point, so wipe the whole verify cache.
+  // It's small (one entry per recent scan) and will be repopulated on next scan.
+  await caches.delete(CACHE_VERIFY);
+  return fetch(request);
 }
 
 // ── Push notifications ────────────────────────────────────────────────────
