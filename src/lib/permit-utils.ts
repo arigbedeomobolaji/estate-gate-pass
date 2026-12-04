@@ -21,9 +21,17 @@ export function validTimeWindow(
   const rangeEnd = endDate || date;
   if (today < date) return 'NOT_YET_VALID';
   if (today > rangeEnd) return 'EXPIRED';
+
   const s = Number(start.slice(0, 2)) * 60 + Number(start.slice(3));
   const e = Number(end.slice(0, 2)) * 60 + Number(end.slice(3));
-  return m < s ? 'NOT_YET_VALID' : m > e ? 'EXPIRED' : 'VALID';
+
+  // For multi-day permits, start-time only applies on the first day and
+  // end-time only applies on the last day. Middle days are valid all day.
+  const isFirstDay = today === date;
+  const isLastDay  = today === rangeEnd;
+  if (isFirstDay && m < s) return 'NOT_YET_VALID';
+  if (isLastDay  && m > e) return 'EXPIRED';
+  return 'VALID';
 }
 
 /** Derives a single meaningful status from permit + visit state. */
