@@ -1,22 +1,190 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Offline — NAF Base Access</title>
-  <style>
-    body { font-family: system-ui, sans-serif; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; background: #f4f7fa; color: #0e2038; }
-    .box { text-align: center; padding: 40px; }
-    h1 { font-size: 1.5rem; margin-bottom: 8px; }
-    p { color: #64748b; margin-bottom: 24px; }
-    button { background: #0e2038; color: white; border: none; padding: 10px 24px; border-radius: 8px; cursor: pointer; font-size: 15px; }
-  </style>
-</head>
-<body>
-  <div class="box">
-    <h1>You're offline</h1>
-    <p>NAF Base Access Control requires a network connection.<br>Please check your connection and try again.</p>
-    <button onclick="location.reload()">Retry</button>
-  </div>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Offline · NAF Base Access</title>
+    <style>
+      *, *::before, *::after { box-sizing: border-box; }
+      body {
+        font-family: system-ui, -apple-system, sans-serif;
+        margin: 0;
+        background: #f4f7fa;
+        color: #0e2038;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* ── Header ── */
+      header {
+        background: #0e2038;
+        padding: 16px 24px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .logo {
+        width: 36px; height: 36px;
+        background: rgba(255,255,255,0.12);
+        border-radius: 10px;
+        display: flex; align-items: center; justify-content: center;
+        flex-shrink: 0;
+      }
+      .logo svg { width: 20px; height: 20px; }
+      .brand { color: #fff; font-weight: 800; font-size: 15px; line-height: 1.2; }
+      .brand-sub { color: rgba(255,255,255,0.45); font-size: 11px; font-weight: 500; }
+
+      /* ── Banner ── */
+      .banner {
+        background: #c2871a;
+        color: #fff;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 8px 24px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .banner svg { flex-shrink: 0; }
+
+      /* ── Content ── */
+      main {
+        flex: 1;
+        padding: 32px 24px;
+        max-width: 480px;
+        width: 100%;
+        margin: 0 auto;
+      }
+      h1 { font-size: 1.3rem; font-weight: 800; margin: 0 0 6px; }
+      .subtitle { color: #64748b; font-size: 14px; margin: 0 0 28px; }
+
+      /* ── Cached pages list ── */
+      #pages-section { display: none; }
+      #pages-section h2 {
+        font-size: 11px; font-weight: 700; text-transform: uppercase;
+        letter-spacing: 1px; color: #94a3b8; margin: 0 0 10px;
+      }
+      #pages-list { list-style: none; margin: 0 0 28px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+      #pages-list a {
+        display: flex; align-items: center; justify-content: space-between;
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 12px 16px;
+        text-decoration: none;
+        color: #0e2038;
+        font-size: 14px;
+        font-weight: 600;
+        transition: background 0.15s;
+      }
+      #pages-list a:hover { background: #f1f5f9; }
+      #pages-list a svg { opacity: 0.4; }
+
+      /* ── Retry button ── */
+      .retry {
+        background: #0e2038; color: #fff;
+        border: none; border-radius: 10px;
+        padding: 11px 24px; font-size: 14px; font-weight: 700;
+        cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+      }
+      .retry:hover { background: #1e3659; }
+    </style>
+  </head>
+  <body>
+
+    <header>
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand">NAF Base Access Control</div>
+        <div class="brand-sub">NAF Base Visitor Management</div>
+      </div>
+    </header>
+
+    <div class="banner">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="1" y1="1" x2="23" y2="23"/><path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"/><path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"/><path d="M10.71 5.05A16 16 0 0 1 22.56 9"/><path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/>
+      </svg>
+      You are offline. Some pages are available from your last visit.
+    </div>
+
+    <main>
+      <h1>No connection</h1>
+      <p class="subtitle">Check your network, or browse a cached page below.</p>
+
+      <div id="pages-section">
+        <h2>Available offline</h2>
+        <ul id="pages-list"></ul>
+      </div>
+
+      <button class="retry" onclick="location.reload()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+        </svg>
+        Try again
+      </button>
+    </main>
+
+    <script>
+      const PAGE_LABELS = {
+        '/':                        'Home',
+        '/login':                   'Sign In',
+        '/resident':                'Resident Dashboard',
+        '/resident/permits':        'My Permits',
+        '/resident/permits/new':    'New Permit',
+        '/resident/dependents':     'Dependents',
+        '/resident/household':      'My Household',
+        '/resident/notifications':  'Notifications',
+        '/guard':                   'Gate Scanner',
+        '/admin':                   'Admin Dashboard',
+        '/admin/users':             'Users',
+        '/admin/permits':           'Permits',
+        '/admin/dependents':        'Dependent Passes',
+        '/admin/gates':             'Gates',
+        '/admin/settings':          'Settings',
+        '/admin/audit':             'Audit Log',
+      };
+
+      const ARROW = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>`;
+
+      async function loadCachedPages() {
+        if (!('caches' in window)) return;
+        try {
+          const cacheNames = await caches.keys();
+          const pageUrls = new Set();
+          for (const name of cacheNames) {
+            const cache = await caches.open(name);
+            const keys = await cache.keys();
+            for (const req of keys) {
+              const path = new URL(req.url).pathname;
+              if (path !== '/offline.html' && !path.startsWith('/_next/') && !path.startsWith('/api/')) {
+                pageUrls.add(path);
+              }
+            }
+          }
+
+          const known = [...pageUrls].filter(p => PAGE_LABELS[p]);
+          if (known.length === 0) return;
+
+          const list = document.getElementById('pages-list');
+          known.forEach(path => {
+            const li = document.createElement('li');
+            li.innerHTML = `<a href="${path}"><span>${PAGE_LABELS[path]}</span>${ARROW}</a>`;
+            list.appendChild(li);
+          });
+
+          document.getElementById('pages-section').style.display = 'block';
+        } catch (e) {
+          // Cache API unavailable — no-op
+        }
+      }
+
+      loadCachedPages();
+    </script>
+
+  </body>
 </html>
