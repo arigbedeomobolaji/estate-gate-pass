@@ -12,7 +12,8 @@ export default async function HouseholdPage() {
 
   const members = await prisma.resident.findMany({
     where: { linkedByResidentId: u.resident.id },
-    include: {
+    select: {
+      id: true, houseNumber: true, linkedByResidentId: true, phone: true,
       user: { select: { id: true, fullName: true, email: true, active: true, mustChangePassword: true, createdAt: true } },
     },
     orderBy: { createdAt: 'desc' },

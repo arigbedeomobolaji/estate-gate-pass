@@ -4,7 +4,7 @@ import { getSession } from '@/lib/auth';
 
 const schema = z.object({
   fullName: z.string().min(2).max(120),
-  email: z.string().email(),
+  email: z.string().email().optional().or(z.literal('')),
   phone: z.string().min(7).max(20),
   relationship: z.enum(['SPOUSE', 'CHILD', 'SIBLING', 'PARENT', 'OTHER']),
 });
@@ -17,7 +17,7 @@ export async function GET() {
   const { prisma } = await import('@/lib/prisma');
   const members = await prisma.resident.findMany({
     where: { linkedByResidentId: u.resident.id },
-    include: { user: { select: { id: true, fullName: true, email: true, active: true, mustChangePassword: true, createdAt: true } } },
+    include: { user: { select: { id: true, fullName: true, email: true, active: true, mustChangePassword: true, createdAt: true } }, },
     orderBy: { createdAt: 'desc' },
   });
   return NextResponse.json({ members });
@@ -34,12 +34,14 @@ export async function POST(req: Request) {
     const bcrypt = (await import('bcryptjs')).default;
     const crypto = (await import('node:crypto')).default;
 
+    const normalizedEmail = input.email && input.email.trim() ? input.email.toLowerCase() : null;
+
     const tempPassword = crypto.randomBytes(5).toString('hex').toUpperCase();
     const passwordHash = await bcrypt.hash(tempPassword, 12);
 
     const user = await prisma.user.create({
       data: {
-        email: input.email.toLowerCase(),
+        email: normalizedEmail,
         passwordHash,
         role: 'RESIDENT',
         fullName: input.fullName,
@@ -77,7 +79,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ user, tempPassword }, { status: 201 });
   } catch (e: any) {
     if (e?.code === 'P2002') {
-      return NextResponse.json({ error: 'Email address is already registered' }, { status: 409 });
+      return NextResponse.json({ error: 'That email address is already registered' }, { status: 409 });
     }
     return NextResponse.json({ error: e instanceof Error ? e.message : 'Failed to create account' }, { status: 400 });
   }

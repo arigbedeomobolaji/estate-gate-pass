@@ -93,13 +93,13 @@ export default function Login() {
           <div className="mb-9">
             <h1 className="text-[1.75rem] font-extrabold tracking-tight m-0 mb-1.5" style={{ color: 'var(--foreground)' }}>Welcome back</h1>
             <p className="text-sm m-0" style={{ color: 'var(--muted-foreground)' }}>
-              Sign in with your service number or email.
+              Sign in with your service number, email, or phone number.
             </p>
           </div>
 
           <form onSubmit={submit} className="flex flex-col gap-5">
             <div>
-              <Label htmlFor="identifier">Service Number or Email</Label>
+              <Label htmlFor="identifier">Service Number, Email or Phone</Label>
               <div className="relative">
                 <User size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--muted-foreground)' }} />
                 <Input
@@ -107,7 +107,7 @@ export default function Login() {
                   type="text"
                   value={identifier}
                   onChange={e => setIdentifier(e.target.value)}
-                  placeholder="NAF/12345 or email@example.com"
+                  placeholder="NAF/12345, email@example.com or 08030000001"
                   autoComplete="username"
                   required
                   className="pl-10"

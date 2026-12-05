@@ -6,7 +6,7 @@ export type PermitCategory = 'STANDARD' | 'EXTENDED';
 export type Gate = { id: string; name: string; active: boolean; description?: string };
 export type User = {
   id: string;
-  email: string;
+  email: string | null;
   fullName: string;
   role: Role;
   userType: UserType;

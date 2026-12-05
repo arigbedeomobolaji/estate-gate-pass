@@ -14,10 +14,18 @@ export async function signIn(identifier: string, password: string): Promise<User
   }
   const { prisma } = await import('./prisma');
   const bcrypt = (await import('bcryptjs')).default;
-  const db = await prisma.user.findFirst({
+  let db = await prisma.user.findFirst({
     where: { OR: [{ email: identifier.toLowerCase() }, { serviceNumber: identifier.toUpperCase() }] },
     include: { resident: true, guard: true },
   });
+  // Fall back to phone number lookup via Resident
+  if (!db) {
+    const resident = await prisma.resident.findFirst({
+      where: { phone: identifier },
+      include: { user: { include: { resident: true, guard: true } } },
+    });
+    if (resident) db = resident.user;
+  }
   if (!db || !db.active || !(await bcrypt.compare(password, db.passwordHash))) return null;
   return issue(dbToUser(db));
 }
@@ -48,7 +56,7 @@ async function issue(user: User): Promise<User> {
 function dbToUser(db: any): User {
   return {
     id: db.id,
-    email: db.email,
+    email: db.email ?? null,
     fullName: db.fullName,
     role: db.role as User['role'],
     userType: db.userType as User['userType'],

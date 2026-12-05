@@ -20,7 +20,7 @@ const audits: { id: string; userId?: string; action: string; targetId: string; c
 export function demoLogin(identifier: string, password: string) {
   if (password !== (process.env.DEMO_PASSWORD || 'ChangeMe123!')) return null;
   const id = identifier.toLowerCase();
-  return users.find(u => u.active && (u.email.toLowerCase() === id || u.serviceNumber?.toUpperCase() === identifier.toUpperCase())) || null;
+  return users.find(u => u.active && ((u.email?.toLowerCase() === id) || u.serviceNumber?.toUpperCase() === identifier.toUpperCase())) || null;
 }
 export function getDemoUser(id: string) { return users.find(u => u.id === id) || null; }
 export function getDemoGates() { return gates.filter(g => g.active); }

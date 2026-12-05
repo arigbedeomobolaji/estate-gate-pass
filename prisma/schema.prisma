@@ -86,7 +86,7 @@ enum DependentRelationship {
 
 model User {
   id                 String             @id @default(cuid())
-  email              String             @unique
+  email              String?            @unique
   passwordHash       String
   role               Role
   fullName           String
