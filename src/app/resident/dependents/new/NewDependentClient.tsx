@@ -17,48 +17,70 @@ async function uploadPhoto(file: File): Promise<string> {
   return url as string;
 }
 
+type SubmitStage = 'idle' | 'uploading' | 'registering';
+
 export default function NewDependentClient() {
   const r = useRouter();
   const photoRef = useRef<HTMLInputElement>(null);
 
   const [f, setF] = useState({ fullName: '', phone: '', relationship: 'SPOUSE' });
-  const [photo, setPhoto] = useState('');
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState('');
   const [photoName, setPhotoName] = useState('');
-  const [photoUploading, setPhotoUploading] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [stage, setStage] = useState<SubmitStage>('idle');
   const [error, setError] = useState('');
 
   const set = (k: string, v: string) => setF(x => ({ ...x, [k]: v }));
+  const busy = stage !== 'idle';
 
-  async function handlePhoto(e: React.ChangeEvent<HTMLInputElement>) {
+  function handlePhoto(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-    setPhotoUploading(true);
-    try {
-      const url = await uploadPhoto(file);
-      setPhoto(url);
-      setPhotoName(file.name);
-    } catch {
-      toast.error('Could not upload photo. Please try again.');
-    } finally {
-      setPhotoUploading(false);
-    }
+    if (photoPreview) URL.revokeObjectURL(photoPreview);
+    setPhotoFile(file);
+    setPhotoPreview(URL.createObjectURL(file));
+    setPhotoName(file.name);
+  }
+
+  function removePhoto() {
+    if (photoPreview) URL.revokeObjectURL(photoPreview);
+    setPhotoFile(null);
+    setPhotoPreview('');
+    setPhotoName('');
+    if (photoRef.current) photoRef.current.value = '';
   }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    setBusy(true); setError('');
+    setError('');
+
+    let photoUrl: string | undefined;
+    if (photoFile) {
+      setStage('uploading');
+      try {
+        photoUrl = await uploadPhoto(photoFile);
+        if (photoPreview) URL.revokeObjectURL(photoPreview);
+      } catch {
+        toast.error('Could not upload photo. Please try again.');
+        setStage('idle');
+        return;
+      }
+    }
+
+    setStage('registering');
     const res = await fetch('/api/dependents', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ ...f, photoUrl: photo || undefined }),
+      body: JSON.stringify({ ...f, photoUrl }),
     });
     const d = await res.json();
-    setBusy(false);
+    setStage('idle');
     if (!res.ok) { setError(d.error || 'Failed to register'); return; }
     toast.success('Registered — awaiting admin approval');
     r.push('/resident/dependents');
   }
+
+  const submitLabel = stage === 'uploading' ? 'Uploading photo…' : stage === 'registering' ? 'Registering…' : 'Submit registration';
 
   return (
     <form onSubmit={submit} className="max-w-lg flex flex-col gap-5">
@@ -89,23 +111,19 @@ export default function NewDependentClient() {
             <span className="font-normal text-xs" style={{ color: 'var(--muted-foreground)' }}>(recommended)</span>
           </Label>
           <div className="flex items-center gap-4 mt-1">
-            {photoUploading ? (
-              <div className="flex items-center gap-2 text-sm" style={{ color: 'var(--muted-foreground)' }}>
-                <Loader2 size={16} className="animate-spin" /> Uploading…
-              </div>
-            ) : photo ? (
+            {photoPreview ? (
               <>
-                <img src={photo} alt="Dependent" className="w-14 h-14 rounded-xl object-cover shrink-0" style={{ border: '2px solid var(--border)' }} />
+                <img src={photoPreview} alt="Dependent preview" className="w-14 h-14 rounded-xl object-cover shrink-0" style={{ border: '2px solid var(--border)' }} />
                 <div>
                   <div className="text-sm font-semibold truncate max-w-[180px]">{photoName}</div>
                   <div className="flex gap-3 mt-1">
-                    <button type="button" className="text-xs font-semibold" style={{ color: 'var(--afit-navy)' }} onClick={() => photoRef.current?.click()}>Change</button>
-                    <button type="button" className="text-xs font-semibold" style={{ color: 'var(--danger)' }} onClick={() => { setPhoto(''); setPhotoName(''); if (photoRef.current) photoRef.current.value = ''; }}>Remove</button>
+                    <button type="button" className="text-xs font-semibold" style={{ color: 'var(--afit-navy)' }} onClick={() => photoRef.current?.click()} disabled={busy}>Change</button>
+                    <button type="button" className="text-xs font-semibold" style={{ color: 'var(--danger)' }} onClick={removePhoto} disabled={busy}>Remove</button>
                   </div>
                 </div>
               </>
             ) : (
-              <Button type="button" variant="outline" size="sm" onClick={() => photoRef.current?.click()}>
+              <Button type="button" variant="outline" size="sm" onClick={() => photoRef.current?.click()} disabled={busy}>
                 <Upload size={14} /> Upload photo
               </Button>
             )}
@@ -125,10 +143,11 @@ export default function NewDependentClient() {
       )}
 
       <div className="flex gap-3">
-        <Button type="submit" variant="navy" disabled={busy || photoUploading} size="lg">
-          {busy ? 'Registering…' : 'Submit registration'}
+        <Button type="submit" variant="navy" disabled={busy} size="lg">
+          {busy && <Loader2 size={15} className="animate-spin" />}
+          {submitLabel}
         </Button>
-        <Button type="button" variant="outline" size="lg" onClick={() => r.push('/resident/dependents')}>Cancel</Button>
+        <Button type="button" variant="outline" size="lg" onClick={() => r.push('/resident/dependents')} disabled={busy}>Cancel</Button>
       </div>
     </form>
   );
