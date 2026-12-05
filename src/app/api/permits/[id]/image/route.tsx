@@ -56,12 +56,12 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
       <div style={{ width: 500, height: 700, background: '#ffffff', fontFamily: 'sans-serif', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
 
         {/* Navy header */}
-        <div style={{ background: '#1e3659', padding: '20px 24px', display: 'flex', alignItems: 'center', gap: 14 }}>
+        <div style={{ background: '#1e3659', padding: '18px 24px', display: 'flex', alignItems: 'center', gap: 16 }}>
           {photoDataUrl ? (
-            <img src={photoDataUrl} width={60} height={60} style={{ borderRadius: 10, objectFit: 'cover', border: '2px solid rgba(255,255,255,0.25)', flexShrink: 0 }} />
+            <img src={photoDataUrl} width={100} height={100} style={{ borderRadius: 12, objectFit: 'cover', border: '2px solid rgba(255,255,255,0.25)', flexShrink: 0 }} />
           ) : (
-            <div style={{ width: 60, height: 60, borderRadius: 10, background: 'rgba(255,255,255,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: '1.5px dashed rgba(255,255,255,0.2)' }}>
-              <div style={{ fontSize: 22, color: 'rgba(255,255,255,0.25)', display: 'flex' }}>?</div>
+            <div style={{ width: 100, height: 100, borderRadius: 12, background: 'rgba(255,255,255,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: '1.5px dashed rgba(255,255,255,0.2)' }}>
+              <div style={{ fontSize: 36, color: 'rgba(255,255,255,0.25)', display: 'flex' }}>?</div>
             </div>
           )}
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
