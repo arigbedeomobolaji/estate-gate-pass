@@ -1,18 +1,26 @@
 "use client";
 import { useState } from "react";
 import { toast } from "sonner";
-import { UserPlus, KeyRound, X, UserCog, Home } from "lucide-react";
+import { UserPlus, KeyRound, X, UserCog, Home, Pencil, RefreshCw, Loader2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogDescription,
+} from "@/components/ui/dialog";
 
 type Member = {
   id: string;
   houseNumber: string;
   linkedByResidentId: string;
-  phone?: string;
+  phone: string;
   user: {
     id: string;
     fullName: string;
@@ -22,18 +30,28 @@ type Member = {
     createdAt: string;
   };
 };
+
 type FormState = {
   fullName: string;
   email: string;
   phone: string;
   relationship: string;
 };
+
+type Creds = {
+  name: string;
+  loginLabel: string;
+  loginId: string;
+  tempPassword: string;
+};
+
 const EMPTY: FormState = {
   fullName: "",
   email: "",
   phone: "",
   relationship: "SPOUSE",
 };
+
 const REL_LABEL: Record<string, string> = {
   SPOUSE: "Spouse",
   CHILD: "Child",
@@ -54,17 +72,24 @@ export default function HouseholdClient({
   const [form, setForm] = useState(EMPTY);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [creds, setCreds] = useState<{
-    name: string;
-    loginLabel: string;
-    loginId: string;
-    tempPassword: string;
-  } | null>(null);
+  const [creds, setCreds] = useState<Creds | null>(null);
   const [actionBusy, setActionBusy] = useState<string | null>(null);
-  const set = (k: keyof FormState, v: string) =>
-    setForm((x) => ({ ...x, [k]: v }));
 
-  async function submit(e: React.FormEvent) {
+  // Edit dialog
+  const [editTarget, setEditTarget] = useState<Member | null>(null);
+  const [editForm, setEditForm] = useState({ fullName: "", email: "", phone: "" });
+  const [editBusy, setEditBusy] = useState(false);
+  const [editError, setEditError] = useState("");
+
+  const set = (k: keyof FormState, v: string) => setForm((x) => ({ ...x, [k]: v }));
+
+  function openEdit(m: Member) {
+    setEditTarget(m);
+    setEditForm({ fullName: m.user.fullName, email: m.user.email ?? "", phone: m.phone });
+    setEditError("");
+  }
+
+  async function submitCreate(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError("");
@@ -81,7 +106,7 @@ export default function HouseholdClient({
     }
     setCreds({
       name: data.user.fullName,
-      loginLabel: data.user.email ? 'Email' : 'Phone',
+      loginLabel: data.user.email ? "Email" : "Phone",
       loginId: data.user.email ?? form.phone,
       tempPassword: data.tempPassword,
     });
@@ -90,6 +115,7 @@ export default function HouseholdClient({
         id: data.user.resident?.id ?? "",
         houseNumber,
         linkedByResidentId: "",
+        phone: form.phone,
         user: data.user,
       },
       ...prev,
@@ -97,6 +123,55 @@ export default function HouseholdClient({
     setForm(EMPTY);
     setShowForm(false);
     toast.success(`Account created for ${data.user.fullName}`);
+  }
+
+  async function submitEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editTarget) return;
+    setEditBusy(true);
+    setEditError("");
+    const res = await fetch(`/api/resident/household/${editTarget.id}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action: "update", ...editForm }),
+    });
+    const data = await res.json();
+    setEditBusy(false);
+    if (!res.ok) {
+      setEditError(data.error || "Update failed");
+      return;
+    }
+    setMembers((prev) =>
+      prev.map((m) =>
+        m.id === editTarget.id
+          ? { ...m, phone: data.resident.phone, user: { ...m.user, fullName: data.user.fullName, email: data.user.email } }
+          : m
+      )
+    );
+    toast.success("Details updated");
+    setEditTarget(null);
+  }
+
+  async function resetCredentials(member: Member) {
+    setActionBusy(`reset-${member.id}`);
+    const res = await fetch(`/api/resident/household/${member.id}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action: "reset-credentials" }),
+    });
+    const data = await res.json();
+    setActionBusy(null);
+    if (!res.ok) {
+      toast.error(data.error || "Could not reset credentials");
+      return;
+    }
+    setCreds({
+      name: member.user.fullName,
+      loginLabel: data.loginLabel,
+      loginId: data.loginId,
+      tempPassword: data.tempPassword,
+    });
+    toast.success("New credentials generated");
   }
 
   async function toggleActive(member: Member) {
@@ -115,9 +190,7 @@ export default function HouseholdClient({
     }
     setMembers((prev) =>
       prev.map((m) =>
-        m.id === member.id
-          ? { ...m, user: { ...m.user, active: data.active } }
-          : m
+        m.id === member.id ? { ...m, user: { ...m.user, active: data.active } } : m
       )
     );
     toast.success(
@@ -138,18 +211,10 @@ export default function HouseholdClient({
             border: "1px solid oklch(0.52 0.15 145 / 0.25)",
           }}
         >
-          <KeyRound
-            size={18}
-            className="shrink-0 mt-0.5"
-            style={{ color: "oklch(0.35 0.12 145)" }}
-          />
+          <KeyRound size={18} className="shrink-0 mt-0.5" style={{ color: "oklch(0.35 0.12 145)" }} />
           <div className="flex-1">
-            <div
-              className="font-semibold text-sm mb-2"
-              style={{ color: "oklch(0.35 0.12 145)" }}
-            >
-              Account created share these credentials with {creds.name} (shown
-              once only)
+            <div className="font-semibold text-sm mb-2" style={{ color: "oklch(0.35 0.12 145)" }}>
+              Share these credentials with {creds.name} — shown once only
             </div>
             <div className="font-mono text-sm space-y-0.5">
               <div>
@@ -159,17 +224,11 @@ export default function HouseholdClient({
                 Temp password: <strong>{creds.tempPassword}</strong>
               </div>
             </div>
-            <div
-              className="text-xs mt-2"
-              style={{ color: "oklch(0.45 0.1 145)" }}
-            >
+            <div className="text-xs mt-2" style={{ color: "oklch(0.45 0.1 145)" }}>
               They will be prompted to set a new password on first login.
             </div>
           </div>
-          <button
-            onClick={() => setCreds(null)}
-            className="shrink-0 p-1 rounded"
-          >
+          <button onClick={() => setCreds(null)} className="shrink-0 p-1 rounded">
             <X size={16} style={{ color: "oklch(0.35 0.12 145)" }} />
           </button>
         </div>
@@ -178,13 +237,7 @@ export default function HouseholdClient({
       {/* Add member button */}
       {!showForm && (
         <div>
-          <Button
-            variant="navy"
-            onClick={() => {
-              setShowForm(true);
-              setError("");
-            }}
-          >
+          <Button variant="navy" onClick={() => { setShowForm(true); setError(""); }}>
             <UserPlus size={15} /> Add household member
           </Button>
         </div>
@@ -194,10 +247,8 @@ export default function HouseholdClient({
       {showForm && (
         <Card>
           <CardContent className="pt-5">
-            <div className="font-semibold text-sm mb-4">
-              New household member account
-            </div>
-            <form onSubmit={submit} className="flex flex-col gap-4">
+            <div className="font-semibold text-sm mb-4">New household member account</div>
+            <form onSubmit={submitCreate} className="flex flex-col gap-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <Label>Full name *</Label>
@@ -211,10 +262,7 @@ export default function HouseholdClient({
                 <div>
                   <Label>
                     Email{" "}
-                    <span
-                      className="font-normal text-xs"
-                      style={{ color: "var(--muted-foreground)" }}
-                    >
+                    <span className="font-normal text-xs" style={{ color: "var(--muted-foreground)" }}>
                       (optional)
                     </span>
                   </Label>
@@ -238,14 +286,9 @@ export default function HouseholdClient({
                 </div>
                 <div>
                   <Label>Relationship *</Label>
-                  <Select
-                    value={form.relationship}
-                    onChange={(e) => set("relationship", e.target.value)}
-                  >
+                  <Select value={form.relationship} onChange={(e) => set("relationship", e.target.value)}>
                     {Object.entries(REL_LABEL).map(([v, l]) => (
-                      <option key={v} value={v}>
-                        {l}
-                      </option>
+                      <option key={v} value={v}>{l}</option>
                     ))}
                   </Select>
                 </div>
@@ -258,14 +301,9 @@ export default function HouseholdClient({
                   color: "var(--muted-foreground)",
                 }}
               >
-                <Home
-                  size={13}
-                  style={{ color: "var(--afit-navy)", flexShrink: 0 }}
-                />
+                <Home size={13} style={{ color: "var(--afit-navy)", flexShrink: 0 }} />
                 Account will be linked to{" "}
-                <strong style={{ color: "var(--text-primary)" }}>
-                  &nbsp;{houseNumber}&nbsp;
-                </strong>{" "}
+                <strong style={{ color: "var(--text-primary)" }}>&nbsp;{houseNumber}&nbsp;</strong>{" "}
                 same as yours.
               </div>
               {error && (
@@ -284,14 +322,7 @@ export default function HouseholdClient({
                 <Button type="submit" variant="navy" disabled={busy}>
                   <UserPlus size={15} /> {busy ? "Creating…" : "Create account"}
                 </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    setShowForm(false);
-                    setError("");
-                  }}
-                >
+                <Button type="button" variant="outline" onClick={() => { setShowForm(false); setError(""); }}>
                   Cancel
                 </Button>
               </div>
@@ -309,92 +340,167 @@ export default function HouseholdClient({
           >
             <UserPlus size={24} style={{ color: "var(--afit-navy)" }} />
           </div>
-          <div className="font-semibold text-base mb-1">
-            No household members yet
-          </div>
-          <p
-            className="text-sm mb-5"
-            style={{ color: "var(--muted-foreground)" }}
-          >
-            Add your spouse, children, or other family members so they can
-            invite their own visitors.
+          <div className="font-semibold text-base mb-1">No household members yet</div>
+          <p className="text-sm mb-5" style={{ color: "var(--muted-foreground)" }}>
+            Add your spouse, children, or other family members so they can invite their own visitors.
           </p>
         </div>
       ) : (
         <div className="flex flex-col gap-3">
-          {members.map((m) => (
-            <Card key={m.user.id}>
-              <CardContent className="py-4">
-                <div className="flex items-center gap-4">
-                  <div
-                    className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 font-bold text-sm text-white"
-                    style={{ background: "var(--afit-navy)" }}
-                  >
-                    {m.user.fullName
-                      .split(" ")
-                      .map((n) => n[0])
-                      .slice(0, 2)
-                      .join("")
-                      .toUpperCase()}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="font-semibold text-sm">
-                      {m.user.fullName}
-                    </div>
+          {members.map((m) => {
+            const resetting = actionBusy === `reset-${m.id}`;
+            const toggling = actionBusy === m.id;
+            const anyBusy = resetting || toggling;
+            const loginId = m.user.email ?? m.phone;
+
+            return (
+              <Card key={m.user.id}>
+                <CardContent className="py-4">
+                  <div className="flex items-start gap-4">
                     <div
-                      className="text-xs mt-0.5"
-                      style={{ color: "var(--muted-foreground)" }}
+                      className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 font-bold text-sm text-white mt-0.5"
+                      style={{ background: "var(--afit-navy)" }}
                     >
-                      {m.user.email ?? m.phone ?? ""}
+                      {m.user.fullName.split(" ").map((n) => n[0]).slice(0, 2).join("").toUpperCase()}
                     </div>
-                    {m.user.mustChangePassword && (
-                      <div
-                        className="text-xs mt-0.5"
-                        style={{ color: "oklch(0.46 0.14 73)" }}
-                      >
-                        Awaiting first login
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-start justify-between gap-2 flex-wrap mb-1">
+                        <div>
+                          <div className="font-semibold text-sm">{m.user.fullName}</div>
+                          <div className="text-xs mt-0.5" style={{ color: "var(--muted-foreground)" }}>
+                            {loginId}
+                          </div>
+                        </div>
+                        <span
+                          className="text-xs font-semibold px-2 py-0.5 rounded-full shrink-0"
+                          style={
+                            m.user.active
+                              ? { background: "oklch(0.52 0.15 145 / 0.1)", color: "oklch(0.32 0.12 145)", border: "1px solid oklch(0.52 0.15 145 / 0.3)" }
+                              : { background: "oklch(0.577 0.245 27 / 0.08)", color: "oklch(0.42 0.18 27)", border: "1px solid oklch(0.577 0.245 27 / 0.25)" }
+                          }
+                        >
+                          {m.user.active ? "Active" : "Inactive"}
+                        </span>
                       </div>
-                    )}
+
+                      {m.user.mustChangePassword && (
+                        <div
+                          className="text-xs mb-2 flex items-center gap-1"
+                          style={{ color: "oklch(0.46 0.14 73)" }}
+                        >
+                          <KeyRound size={11} />
+                          Awaiting first login
+                        </div>
+                      )}
+
+                      <div className="flex gap-2 flex-wrap mt-2">
+                        {/* Reset / show credentials — only before first login */}
+                        {m.user.mustChangePassword && (
+                          <Button
+                            size="xs"
+                            variant="outline"
+                            disabled={anyBusy}
+                            onClick={() => resetCredentials(m)}
+                          >
+                            {resetting ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />}
+                            {resetting ? "Generating…" : "Reset credentials"}
+                          </Button>
+                        )}
+
+                        {/* Edit details */}
+                        <Button
+                          size="xs"
+                          variant="outline"
+                          disabled={anyBusy}
+                          onClick={() => openEdit(m)}
+                        >
+                          <Pencil size={12} /> Edit
+                        </Button>
+
+                        {/* Activate / deactivate */}
+                        <Button
+                          variant={m.user.active ? "destructive" : "success"}
+                          size="xs"
+                          disabled={anyBusy}
+                          onClick={() => toggleActive(m)}
+                        >
+                          <UserCog size={12} />
+                          {toggling ? "…" : m.user.active ? "Deactivate" : "Activate"}
+                        </Button>
+                      </div>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span
-                      className="text-xs font-semibold px-2 py-0.5 rounded-full"
-                      style={
-                        m.user.active
-                          ? {
-                              background: "oklch(0.52 0.15 145 / 0.1)",
-                              color: "oklch(0.32 0.12 145)",
-                              border: "1px solid oklch(0.52 0.15 145 / 0.3)",
-                            }
-                          : {
-                              background: "oklch(0.577 0.245 27 / 0.08)",
-                              color: "oklch(0.42 0.18 27)",
-                              border: "1px solid oklch(0.577 0.245 27 / 0.25)",
-                            }
-                      }
-                    >
-                      {m.user.active ? "Active" : "Inactive"}
-                    </span>
-                    <Button
-                      variant={m.user.active ? "destructive" : "success"}
-                      size="xs"
-                      disabled={actionBusy === m.id}
-                      onClick={() => toggleActive(m)}
-                    >
-                      <UserCog size={12} />
-                      {actionBusy === m.id
-                        ? "…"
-                        : m.user.active
-                        ? "Deactivate"
-                        : "Activate"}
-                    </Button>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
       )}
+
+      {/* Edit dialog */}
+      <Dialog open={!!editTarget} onOpenChange={(o) => { if (!o) setEditTarget(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit member</DialogTitle>
+            <DialogDescription>
+              Update details for {editTarget?.user.fullName}. Phone is their login credential if no email is set.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={submitEdit} className="flex flex-col gap-4">
+            <div>
+              <Label>Full name *</Label>
+              <Input
+                value={editForm.fullName}
+                onChange={(e) => setEditForm((x) => ({ ...x, fullName: e.target.value }))}
+                required
+              />
+            </div>
+            <div>
+              <Label>
+                Email{" "}
+                <span className="font-normal text-xs" style={{ color: "var(--muted-foreground)" }}>
+                  (optional)
+                </span>
+              </Label>
+              <Input
+                type="email"
+                value={editForm.email}
+                onChange={(e) => setEditForm((x) => ({ ...x, email: e.target.value }))}
+                placeholder="amina@example.com"
+              />
+            </div>
+            <div>
+              <Label>Phone *</Label>
+              <Input
+                value={editForm.phone}
+                onChange={(e) => setEditForm((x) => ({ ...x, phone: e.target.value }))}
+                required
+                placeholder="08030000001"
+              />
+            </div>
+            {editError && (
+              <div
+                className="rounded-lg px-3 py-2.5 text-sm"
+                style={{
+                  background: "oklch(0.577 0.245 27.325 / 0.08)",
+                  color: "var(--danger)",
+                  border: "1px solid oklch(0.577 0.245 27.325 / 0.2)",
+                }}
+              >
+                {editError}
+              </div>
+            )}
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setEditTarget(null)} disabled={editBusy}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="navy" disabled={editBusy}>
+                {editBusy ? <><Loader2 size={14} className="animate-spin" /> Saving…</> : "Save changes"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
