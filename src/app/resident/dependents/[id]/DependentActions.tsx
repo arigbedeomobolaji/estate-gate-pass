@@ -4,7 +4,14 @@ import { Share2, ImageDown, ExternalLink, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 
-type Props = { depId: string; passNumber: string };
+type Props = {
+  depId: string;
+  passNumber: string;
+  fullName: string;
+  relationship: string;
+  residentName: string;
+  houseNumber: string;
+};
 
 async function fetchPassBlob(depId: string): Promise<Blob> {
   const res = await fetch(`/api/dependents/${depId}/image`);
@@ -12,7 +19,7 @@ async function fetchPassBlob(depId: string): Promise<Blob> {
   return res.blob();
 }
 
-export default function DependentActions({ depId, passNumber }: Props) {
+export default function DependentActions({ depId, passNumber, fullName, relationship, residentName, houseNumber }: Props) {
   const [shareBusy, setShareBusy] = useState(false);
   const [dlBusy, setDlBusy] = useState(false);
 
@@ -48,6 +55,7 @@ export default function DependentActions({ depId, passNumber }: Props) {
         await navigator.share({
           files: [file],
           title: "NAF Base Dependent Pass",
+          text: `${fullName} (${relationship}) is authorized to enter NAF Base · ${residentName}, House ${houseNumber}`,
         });
       } else {
         const url = URL.createObjectURL(blob);
