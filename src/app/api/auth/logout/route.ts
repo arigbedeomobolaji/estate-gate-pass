@@ -3,5 +3,5 @@ import { signOut } from '@/lib/auth';
 
 export async function POST(req: Request) {
   await signOut();
-  return NextResponse.redirect(new URL('/login', req.url));
+  return NextResponse.redirect(new URL('/login', req.url), 303);
 }
