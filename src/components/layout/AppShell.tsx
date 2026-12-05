@@ -51,8 +51,7 @@ export default function AppShell({
             style={{ background: "oklch(0.52 0.14 73)", flexShrink: 0 }}
           >
             <WifiOff size={12} />
-            You are offline cached pages are available but actions require a
-            connection
+            You are offline. Cached pages are available, but actions require a connection.
           </div>
         )}
         <Topbar
