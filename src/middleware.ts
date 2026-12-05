@@ -1,39 +1,82 @@
-import { NextResponse } from 'next/server';
-import type { NextRequest } from 'next/server';
-import { jwtVerify } from 'jose';
+import { NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
+import { jwtVerify } from "jose";
 
-const secret = new TextEncoder().encode(process.env.AUTH_SECRET || 'development-only-secret-change-me');
+const secret = new TextEncoder().encode(
+  process.env.AUTH_SECRET || "development-only-secret-change-me"
+);
 
-const EXEMPT_PREFIXES = [
-  '/login',
-  '/change-password',
-  '/api/auth/',
-  '/_next/',
-  '/favicon.ico',
-  '/manifest.webmanifest',
-  '/sw.js',
-  '/icons/',
+// Requests that never need an auth check
+const STATIC_EXEMPT = [
+  "/api/",
+  "/_next/",
+  "/favicon.ico",
+  "/manifest.webmanifest",
+  "/sw.js",
+  "/icons/",
+  "/screenshots/",
+  "/offline.html",
 ];
+
+function roleDashboard(role: unknown) {
+  if (role === "RESIDENT") return "/resident";
+  if (role === "GUARD") return "/guard";
+  return "/admin";
+}
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
-  if (pathname === '/') return NextResponse.next();
-  if (EXEMPT_PREFIXES.some(p => pathname.startsWith(p))) return NextResponse.next();
 
-  const token = req.cookies.get('estate_session')?.value;
-  if (!token) return NextResponse.next(); // page-level guards handle unauthenticated access
+  if (pathname === "/" || STATIC_EXEMPT.some((p) => pathname.startsWith(p)))
+    return NextResponse.next();
+
+  const token = req.cookies.get("estate_session")?.value;
+
+  // ── /login ──────────────────────────────────────────────────────────────
+  if (pathname === "/login") {
+    if (token) {
+      try {
+        const { payload } = await jwtVerify(token, secret);
+        const dest = payload.mcp === true ? "/change-password" : roleDashboard(payload.role);
+        return NextResponse.redirect(new URL(dest, req.url));
+      } catch { /* expired token — let them log in again */ }
+    }
+    return NextResponse.next();
+  }
+
+  // ── /change-password ────────────────────────────────────────────────────
+  if (pathname === "/change-password") {
+    if (!token) return NextResponse.redirect(new URL("/login", req.url));
+    try {
+      const { payload } = await jwtVerify(token, secret);
+      if (!payload.mcp) {
+        return NextResponse.redirect(new URL(roleDashboard(payload.role), req.url));
+      }
+    } catch {
+      return NextResponse.redirect(new URL("/login", req.url));
+    }
+    return NextResponse.next();
+  }
+
+  // ── All other protected routes ───────────────────────────────────────────
+  if (!token) {
+    const redirect = encodeURIComponent(pathname + req.nextUrl.search);
+    return NextResponse.redirect(new URL(`/login?redirect=${redirect}`, req.url));
+  }
 
   try {
     const { payload } = await jwtVerify(token, secret);
     if (payload.mcp === true) {
-      return NextResponse.redirect(new URL('/change-password', req.url));
+      return NextResponse.redirect(new URL("/change-password", req.url));
     }
   } catch {
-    // expired / invalid token — page-level guards will redirect to /login
+    const redirect = encodeURIComponent(pathname + req.nextUrl.search);
+    return NextResponse.redirect(new URL(`/login?redirect=${redirect}`, req.url));
   }
+
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image).*)'],
+  matcher: ["/((?!_next/static|_next/image).*)"],
 };

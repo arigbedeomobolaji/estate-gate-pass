@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Shield, Eye, EyeOff, Lock, User, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,6 +15,7 @@ const FEATURES = [
 
 export default function Login() {
   const r = useRouter();
+  const params = useSearchParams();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPwd, setShowPwd] = useState(false);
@@ -34,7 +35,11 @@ export default function Login() {
     setBusy(false);
     if (!res.ok) { setError(data.error || 'Unable to sign in'); return; }
     if (data.user.mustChangePassword) { r.push('/change-password'); return; }
-    r.push(data.user.role === 'RESIDENT' ? '/resident' : data.user.role === 'GUARD' ? '/guard' : '/admin');
+    const roleDashboard = data.user.role === 'RESIDENT' ? '/resident' : data.user.role === 'GUARD' ? '/guard' : '/admin';
+    const redirectTo = params.get('redirect');
+    // Only honour local paths to prevent open-redirect attacks
+    const dest = redirectTo && redirectTo.startsWith('/') && !redirectTo.startsWith('//') ? redirectTo : roleDashboard;
+    r.push(dest);
     r.refresh();
   }
 
