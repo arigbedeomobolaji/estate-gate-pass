@@ -174,7 +174,8 @@ export default function DependentsClient({
         const isInside = lastEntry && !lastEntry.exitAt;
 
         return (
-          <Card key={dep.id}>
+          <Link key={dep.id} href={`/resident/dependents/${dep.id}`} className="block hover:no-underline">
+          <Card>
             <CardContent className="py-4">
               <div className="flex items-start gap-4">
                 {dep.photoUrl ? (
@@ -312,6 +313,7 @@ export default function DependentsClient({
               </div>
             </CardContent>
           </Card>
+          </Link>
         );
       })}
     </div>
