@@ -1,7 +1,7 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Shield, Eye, EyeOff, Lock, User, ChevronRight } from 'lucide-react';
+import { Shield, Eye, EyeOff, Lock, User, ChevronRight, WifiOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -20,6 +20,18 @@ export default function Login() {
   const [showPwd, setShowPwd] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [isOffline, setIsOffline] = useState(() =>
+    typeof navigator !== 'undefined' ? !navigator.onLine : false
+  );
+
+  useEffect(() => {
+    setIsOffline(!navigator.onLine);
+    const on = () => setIsOffline(false);
+    const off = () => setIsOffline(true);
+    window.addEventListener('online', on);
+    window.addEventListener('offline', off);
+    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); };
+  }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -43,7 +55,14 @@ export default function Login() {
   }
 
   return (
-    <main className="min-h-screen flex flex-col lg:grid lg:grid-cols-2">
+    <>
+      {isOffline && (
+        <div className="fixed top-0 inset-x-0 z-50 flex items-center justify-center gap-2 py-1.5 px-4 text-xs font-semibold text-white" style={{ background: 'oklch(0.52 0.14 73)' }}>
+          <WifiOff size={12} />
+          You are offline. Sign-in requires a connection.
+        </div>
+      )}
+    <main className="min-h-screen flex flex-col lg:grid lg:grid-cols-2" style={isOffline ? { paddingTop: '28px' } : {}}>
 
       {/* ── Left hero panel (exactly 50 % on lg+) ── */}
       <div className="afit-gradient-hero hidden lg:flex flex-col justify-between p-14 relative overflow-hidden">
@@ -156,5 +175,6 @@ export default function Login() {
         </div>
       </div>
     </main>
+    </>
   );
 }
