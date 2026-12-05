@@ -23,7 +23,47 @@ export async function POST(req: Request) {
     },
   });
 
-  if (!p) return NextResponse.json({ ok: false, code: 'NOT_FOUND' });
+  if (!p) {
+    // Fall back to dependent pass by passNumber
+    const dep = await prisma.dependent.findUnique({
+      where: { passNumber: token },
+      include: {
+        resident: { include: { user: true } },
+        entries: { where: { exitAt: null }, orderBy: { entryAt: 'desc' }, take: 1 },
+      },
+    });
+
+    if (!dep) return NextResponse.json({ ok: false, code: 'NOT_FOUND' });
+
+    const passExpired = dep.endDate != null && dep.endDate < new Date();
+    const isInside = dep.entries.length > 0;
+
+    let code: string;
+    if (dep.status === 'PENDING') code = 'PENDING';
+    else if (dep.status === 'REVOKED' || dep.status === 'EXPIRED') code = dep.status;
+    else if (passExpired) code = 'EXPIRED';
+    else if (isInside) code = 'INSIDE';
+    else code = 'VALID';
+
+    return NextResponse.json({
+      ok: code === 'VALID',
+      code,
+      type: 'dependent',
+      dependent: {
+        id: dep.id,
+        passNumber: dep.passNumber,
+        fullName: dep.fullName,
+        photoUrl: dep.photoUrl ?? null,
+        relationship: dep.relationship,
+        phone: dep.phone,
+        status: dep.status,
+        startDate: dep.startDate?.toISOString() ?? null,
+        endDate: dep.endDate?.toISOString() ?? null,
+        resident: { fullName: dep.resident.user.fullName, houseNumber: dep.resident.houseNumber },
+        isInside,
+      },
+    });
+  }
 
   const code = p.status === 'CANCELLED'
     ? 'CANCELLED'
