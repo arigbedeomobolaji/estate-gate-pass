@@ -289,7 +289,7 @@ export default function GuardClient({
       toast.error(d.error || "Entry denied");
       return;
     }
-    toast.success("Entry granted  resident notified");
+    toast.success("Entry granted. Resident notified.");
     verifyToken(token);
     loadStats();
   }
@@ -320,7 +320,7 @@ export default function GuardClient({
       toast.error(d.error || "Entry failed");
       return;
     }
-    toast.success("Entry logged  resident notified");
+    toast.success("Entry logged. Resident notified.");
     verifyToken(token);
     loadStats();
   }
@@ -362,7 +362,7 @@ export default function GuardClient({
     const d = await r.json();
     setDenyBusy(false);
     if (r.ok && d.ok) {
-      toast.success("Entry denied  reason recorded");
+      toast.success("Entry denied. Reason recorded.");
       setDenyOpen(false);
       setDenyReason("");
       verifyToken(token);
@@ -430,7 +430,7 @@ export default function GuardClient({
       return;
     }
     toast.success(
-      action === "entry" ? "Entry logged  resident notified" : "Exit recorded"
+      action === "entry" ? "Entry logged. Resident notified." : "Exit recorded."
     );
     // Refresh the result in place
     setClResults((prev) =>

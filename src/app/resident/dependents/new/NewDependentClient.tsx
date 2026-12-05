@@ -83,7 +83,7 @@ export default function NewDependentClient() {
       setError(d.error || "Failed to register");
       return;
     }
-    toast.success("Registered  awaiting admin approval");
+    toast.success("Registered. Awaiting admin approval.");
     r.push("/resident/dependents");
   }
 

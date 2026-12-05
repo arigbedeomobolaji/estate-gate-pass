@@ -64,7 +64,7 @@ export default function DependentActions({ depId, passNumber, fullName, relation
         a.download = `pass-${passNumber}.png`;
         a.click();
         URL.revokeObjectURL(url);
-        toast.success("Pass saved  share it from your files");
+        toast.success("Pass saved. Share it from your files.");
       }
     } catch (e: unknown) {
       if (e instanceof Error && e.name !== "AbortError") {

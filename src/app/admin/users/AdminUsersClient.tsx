@@ -230,7 +230,7 @@ export default function AdminUsersClient({
           users.find((u) => u.id === confirm.userId)?.email ||
           "",
       });
-      toast.success("Password reset  share credentials with user");
+      toast.success("Password reset. Share the credentials with the user.");
     } else {
       setUsers((prev) =>
         prev.map((u) =>

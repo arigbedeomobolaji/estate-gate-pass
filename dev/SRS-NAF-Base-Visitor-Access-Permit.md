@@ -6,7 +6,7 @@
 
 ## 1. Introduction
 
-This document specifies the software requirements for the NAF Base Visitor Access Permit & Estate Management System — a web-based platform that replaces the manual visitor clearance process at NAF Base with a digital, role-controlled permit workflow.
+This document specifies the software requirements for the NAF Base Visitor Access Permit & Estate Management System a web-based platform that replaces the manual visitor clearance process at NAF Base with a digital, role-controlled permit workflow.
 
 ### 1.1 Purpose
 
@@ -17,7 +17,7 @@ The system enables registered residents to create visitor permits online, allows
 The system covers:
 
 - Visitor permit creation (with optional visitor photo), approval, and QR code generation
-- Gate-level verification, entry/exit recording, and denial management — with visitor photo display
+- Gate-level verification, entry/exit recording, and denial management with visitor photo display
 - Resident, guard, and gate administration (admin-provisioned accounts only)
 - Service Number and email-based authentication with forced first-login password change
 - PERSONNEL and CIVILIAN resident sub-types
@@ -31,12 +31,12 @@ Out of scope for Version 1: group/bulk permits, recurring permits, online paymen
 
 ### 1.3 Intended Audience
 
-| Audience | Use |
-| --- | --- |
+| Audience                              | Use                                        |
+| ------------------------------------- | ------------------------------------------ |
 | 441 CIS Unit (client / administrator) | Approve, configure, and operate the system |
-| Project development team | Implementation and testing reference |
-| BSG estate management | Resident database import and onboarding |
-| Gate security officers | Day-to-day operation |
+| Project development team              | Implementation and testing reference       |
+| BSG estate management                 | Resident database import and onboarding    |
+| Gate security officers                | Day-to-day operation                       |
 
 ### 1.4 Document Conventions
 
@@ -55,13 +55,13 @@ NAF Base currently processes visitor access manually: residents phone or radio t
 
 ### 2.2 Key Stakeholders
 
-| Stakeholder | Role |
-| --- | --- |
-| 441 CIS Unit | System owner, administrator, resident registration authority |
-| BSG Estate Management | Resident database source; onboarding partner |
-| Registered Residents | Create and manage visitor permits |
-| Gate Security Officers | Verify visitors and record gate activity |
-| Visitors | Present permit (QR code or number) at the gate |
+| Stakeholder            | Role                                                         |
+| ---------------------- | ------------------------------------------------------------ |
+| 441 CIS Unit           | System owner, administrator, resident registration authority |
+| BSG Estate Management  | Resident database source; onboarding partner                 |
+| Registered Residents   | Create and manage visitor permits                            |
+| Gate Security Officers | Verify visitors and record gate activity                     |
+| Visitors               | Present permit (QR code or number) at the gate               |
 
 ### 2.3 High-Level Workflow
 
@@ -90,8 +90,8 @@ NAF Base currently processes visitor access manually: residents phone or radio t
 
 A resident is a person authorised to live on NAF Base, registered by the 441 CIS Unit administrator. Residents are classified into two sub-types:
 
-- **PERSONNEL** — serving military or civilian staff with a Service Number issued by 441 CIS. Can log in with their Service Number or email address.
-- **CIVILIAN** — family members, contractors, or other accredited persons who reside on the base but have no Service Number. Can log in with their email address only.
+- **PERSONNEL** serving military or civilian staff with a Service Number issued by 441 CIS. Can log in with their Service Number or email address.
+- **CIVILIAN** family members, contractors, or other accredited persons who reside on the base but have no Service Number. Can log in with their email address only.
 
 Both sub-types have equal permit-creation rights. The permit form SHALL be completable in under 1 minute.
 
@@ -103,7 +103,7 @@ Both sub-types have equal permit-creation rights. The permit form SHALL be compl
 
 ### 3.2 Gate Guard / Security Officer
 
-Guards operate from internet-enabled devices at their assigned gate. Every guard SHALL have a **personal account** (provisioned by the administrator) linked to their individual Service Number. The interface SHALL be optimised for speed — a visitor SHALL be processed in a few seconds.
+Guards operate from internet-enabled devices at their assigned gate. Every guard SHALL have a **personal account** (provisioned by the administrator) linked to their individual Service Number. The interface SHALL be optimised for speed a visitor SHALL be processed in a few seconds.
 
 **Gate audit model:** When multiple guards are detailed to the same gate, each logs in with their own credentials. The system records the specific guard account that processed every entry, exit, or denial, providing a full individual audit trail. Shared gate credentials are not permitted.
 
@@ -115,7 +115,7 @@ Guards operate from internet-enabled devices at their assigned gate. Every guard
 
 The administrator manages the system on behalf of NAF Base command. At least one administrator account SHALL exist at all times.
 
-**Access:** Full system — resident management, guard management, gate configuration, all permit and visit records, audit logs, and reports.
+**Access:** Full system resident management, guard management, gate configuration, all permit and visit records, audit logs, and reports.
 
 **Registration authority:** Only the administrator may create or import resident accounts. Self-registration by residents is not permitted in v1.
 
@@ -138,7 +138,7 @@ The administrator manages the system on behalf of NAF Base command. At least one
 ### 4.2 Resident – Permit Creation
 
 - FR-10: A resident SHALL be able to create a visitor permit in a single form.
-- FR-11: The permit form SHALL collect: visitor full name, visitor phone, purpose of visit, visit date, visit end date (optional — for multi-day permits), expected arrival time, expected departure time, vehicle registration (optional), vehicle type (optional), **visitor photograph (optional)**.
+- FR-11: The permit form SHALL collect: visitor full name, visitor phone, purpose of visit, visit date, visit end date (optional for multi-day permits), expected arrival time, expected departure time, vehicle registration (optional), vehicle type (optional), **visitor photograph (optional)**.
 - FR-12: The visitor photograph SHALL be uploaded from the resident's device, resized client-side to a maximum of 400 × 400 px before submission.
 - FR-13: The system SHALL auto-populate the resident's name and house/flat number; the resident SHALL NOT re-enter their own details.
 - FR-14: The system SHALL automatically approve every permit submitted by a registered resident.
@@ -233,13 +233,13 @@ The administrator manages the system on behalf of NAF Base command. At least one
 
 ### 5.1 Performance
 
-| Requirement | Target |
-| --- | --- |
-| Permit verification (scan to result) | ≤ 3 seconds on 3G |
-| Permit creation (form submit to QR display) | ≤ 5 seconds |
-| Dashboard page load | ≤ 3 seconds |
-| Concurrent users supported (v1) | 500 |
-| Peak daily visitor throughput | 1,000 visitors/day |
+| Requirement                                 | Target             |
+| ------------------------------------------- | ------------------ |
+| Permit verification (scan to result)        | ≤ 3 seconds on 3G  |
+| Permit creation (form submit to QR display) | ≤ 5 seconds        |
+| Dashboard page load                         | ≤ 3 seconds        |
+| Concurrent users supported (v1)             | 500                |
+| Peak daily visitor throughput               | 1,000 visitors/day |
 
 ### 5.2 Security
 
@@ -278,87 +278,87 @@ The administrator manages the system on behalf of NAF Base command. At least one
 
 ### 6.1 Constraints
 
-| # | Constraint |
-| --- | --- |
-| C-01 | The system SHALL be a responsive web application; no native Android or iOS app in v1. |
-| C-02 | Internet connectivity is required at guard stations; full offline operation is out of scope for v1. |
+| #    | Constraint                                                                                               |
+| ---- | -------------------------------------------------------------------------------------------------------- |
+| C-01 | The system SHALL be a responsive web application; no native Android or iOS app in v1.                    |
+| C-02 | Internet connectivity is required at guard stations; full offline operation is out of scope for v1.      |
 | C-03 | Resident accounts are created or imported only by the administrator; self-registration is not permitted. |
-| C-04 | The system SHALL run on Vercel (compute) and Neon PostgreSQL (database) for v1. |
-| C-05 | All pages and API responses SHALL be served over HTTPS. |
-| C-06 | The application SHALL be built with Next.js 15, React 19, Prisma ORM, and TypeScript. |
+| C-04 | The system SHALL run on Vercel (compute) and Neon PostgreSQL (database) for v1.                          |
+| C-05 | All pages and API responses SHALL be served over HTTPS.                                                  |
+| C-06 | The application SHALL be built with Next.js 15, React 19, Prisma ORM, and TypeScript.                    |
 
 ### 6.2 Assumptions
 
-| # | Assumption |
-| --- | --- |
-| A-01 | Each gate station has a reliable internet-enabled device (tablet, phone, or desktop). |
-| A-02 | BSG can supply the existing resident database in Excel or CSV format for import. |
-| A-03 | Residents have a valid email address and can access the web application on a personal device. |
-| A-04 | The 441 CIS Unit will designate at least one person as system administrator before go-live. |
+| #    | Assumption                                                                                                                                                 |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A-01 | Each gate station has a reliable internet-enabled device (tablet, phone, or desktop).                                                                      |
+| A-02 | BSG can supply the existing resident database in Excel or CSV format for import.                                                                           |
+| A-03 | Residents have a valid email address and can access the web application on a personal device.                                                              |
+| A-04 | The 441 CIS Unit will designate at least one person as system administrator before go-live.                                                                |
 | A-05 | Visitor photographs are uploaded from the resident's own device (camera or gallery). The system does not operate a centralised camera or scanning station. |
-| A-06 | Group/bulk permits (e.g., for events) are deferred to a future version. |
-| A-07 | A single permit covers a single visitor for a single visit window. |
+| A-06 | Group/bulk permits (e.g., for events) are deferred to a future version.                                                                                    |
+| A-07 | A single permit covers a single visitor for a single visit window.                                                                                         |
 
 ---
 
 ## 7. Version 1 Scope & Future Roadmap
 
-### 7.1 Version 1 — Essential Features
+### 7.1 Version 1 Essential Features
 
-| Area | Feature | Included in V1 |
-| --- | --- | --- |
-| Resident | Login & session | Yes |
-| Resident | Create visitor permit | Yes |
-| Resident | Auto-approval & QR/permit number generation | Yes |
-| Resident | View & cancel permits | Yes |
-| Resident | Real-time visitor status | Yes |
-| Resident | In-app arrival notification | Yes |
-| Guard | Secure login & gate assignment | Yes |
-| Guard | QR code scan | Yes |
-| Guard | Manual permit number search | Yes |
-| Guard | Visitor name / resident search | Yes |
-| Guard | Grant entry / deny entry with reason | Yes |
-| Guard | Record visitor exit | Yes |
-| Guard | Today's gate activity dashboard | Yes |
-| Admin | Resident creation & CSV/Excel bulk import | Yes |
-| Admin | Guard & gate management | Yes |
-| Admin | Permit monitoring & visitor search | Yes |
-| Admin | Entry/exit history & audit logs | Yes |
-| Admin | Configurable data-retention period | Yes |
-| Admin | Permit rule configuration (free threshold & charges) | Yes |
-| Notifications | In-app + Web Push (PWA) | Yes |
-| Notifications | Email / SMS / WhatsApp | No (future) |
-| Permits | Visitor photo on permit (resident-uploaded) | Yes |
-| Permits | Rule-based STANDARD / EXTENDED classification | Yes |
-| Permits | Group / bulk permits | No (future) |
-| Permits | Recurring visitor permits | No (future) |
-| Auth | Service Number or email login | Yes |
-| Auth | Forced password change on first login | Yes |
-| Auth | PERSONNEL / CIVILIAN resident sub-types | Yes |
-| PWA | Installable Progressive Web App | Yes |
+| Area          | Feature                                              | Included in V1 |
+| ------------- | ---------------------------------------------------- | -------------- |
+| Resident      | Login & session                                      | Yes            |
+| Resident      | Create visitor permit                                | Yes            |
+| Resident      | Auto-approval & QR/permit number generation          | Yes            |
+| Resident      | View & cancel permits                                | Yes            |
+| Resident      | Real-time visitor status                             | Yes            |
+| Resident      | In-app arrival notification                          | Yes            |
+| Guard         | Secure login & gate assignment                       | Yes            |
+| Guard         | QR code scan                                         | Yes            |
+| Guard         | Manual permit number search                          | Yes            |
+| Guard         | Visitor name / resident search                       | Yes            |
+| Guard         | Grant entry / deny entry with reason                 | Yes            |
+| Guard         | Record visitor exit                                  | Yes            |
+| Guard         | Today's gate activity dashboard                      | Yes            |
+| Admin         | Resident creation & CSV/Excel bulk import            | Yes            |
+| Admin         | Guard & gate management                              | Yes            |
+| Admin         | Permit monitoring & visitor search                   | Yes            |
+| Admin         | Entry/exit history & audit logs                      | Yes            |
+| Admin         | Configurable data-retention period                   | Yes            |
+| Admin         | Permit rule configuration (free threshold & charges) | Yes            |
+| Notifications | In-app + Web Push (PWA)                              | Yes            |
+| Notifications | Email / SMS / WhatsApp                               | No (future)    |
+| Permits       | Visitor photo on permit (resident-uploaded)          | Yes            |
+| Permits       | Rule-based STANDARD / EXTENDED classification        | Yes            |
+| Permits       | Group / bulk permits                                 | No (future)    |
+| Permits       | Recurring visitor permits                            | No (future)    |
+| Auth          | Service Number or email login                        | Yes            |
+| Auth          | Forced password change on first login                | Yes            |
+| Auth          | PERSONNEL / CIVILIAN resident sub-types              | Yes            |
+| PWA           | Installable Progressive Web App                      | Yes            |
 
 ### 7.2 Future Roadmap
 
-| Priority | Feature |
-| --- | --- |
-| High | Email notifications on visitor arrival |
-| High | WhatsApp / SMS notifications |
-| High | Online payment processing for EXTENDED permit charges |
-| Medium | Bulk / group permit creation (event support) |
-| Medium | Recurring visitor permits (domestic staff, regular contractors) |
-| Medium | Blacklist / watchlist management |
-| Medium | Advanced analytics and base-wide reporting |
-| Medium | Offline mode for guard stations (service worker caching) |
-| Low | Vehicle registration / plate recognition |
-| Low | Staff and vendor permit types |
-| Low | Delivery management module |
-| Low | Native Android / iOS mobile application |
-| Low | CCTV integration |
-| Low | Biometric system integration |
+| Priority | Feature                                                         |
+| -------- | --------------------------------------------------------------- |
+| High     | Email notifications on visitor arrival                          |
+| High     | WhatsApp / SMS notifications                                    |
+| High     | Online payment processing for EXTENDED permit charges           |
+| Medium   | Bulk / group permit creation (event support)                    |
+| Medium   | Recurring visitor permits (domestic staff, regular contractors) |
+| Medium   | Blacklist / watchlist management                                |
+| Medium   | Advanced analytics and base-wide reporting                      |
+| Medium   | Offline mode for guard stations (service worker caching)        |
+| Low      | Vehicle registration / plate recognition                        |
+| Low      | Staff and vendor permit types                                   |
+| Low      | Delivery management module                                      |
+| Low      | Native Android / iOS mobile application                         |
+| Low      | CCTV integration                                                |
+| Low      | Biometric system integration                                    |
 
 ---
 
-## 8. Appendix — Complete End-to-End User Journey
+## 8. Appendix Complete End-to-End User Journey
 
 This example is taken directly from the stakeholder brief and illustrates the intended system behaviour.
 
@@ -366,18 +366,18 @@ This example is taken directly from the stakeholder brief and illustrates the in
 
 ---
 
-**Step 1 — Resident creates the permit**
+**Step 1 Resident creates the permit**
 
 Mrs. Adeola logs in and completes the permit form:
 
-| Field | Value |
-| --- | --- |
-| Visitor | John Okafor |
-| Phone | 080XXXXXXXX |
-| Purpose | Personal Visit |
-| Date | 25 September 2026 |
-| Time window | 14:00 – 17:00 |
-| Vehicle | ABC 123 XY |
+| Field       | Value             |
+| ----------- | ----------------- |
+| Visitor     | John Okafor       |
+| Phone       | 080XXXXXXXX       |
+| Purpose     | Personal Visit    |
+| Date        | 25 September 2026 |
+| Time window | 14:00 – 17:00     |
+| Vehicle     | ABC 123 XY        |
 
 System response:
 
@@ -389,7 +389,7 @@ Mrs. Adeola shares the QR code or permit number with John.
 
 ---
 
-**Step 2 — Visitor arrives at the gate**
+**Step 2 Visitor arrives at the gate**
 
 John arrives at Main Gate at 14:32. The guard opens the system and scans John's QR code (or searches for the permit number).
 
@@ -405,16 +405,16 @@ Guard verifies the visitor and clicks **GRANT ENTRY**.
 
 System records:
 
-| Field | Value |
-| --- | --- |
-| Entered | 14:32 |
-| Gate | Main Gate |
-| Guard | Guard Account 004 |
-| Vehicle | ABC 123 XY |
+| Field   | Value             |
+| ------- | ----------------- |
+| Entered | 14:32             |
+| Gate    | Main Gate         |
+| Guard   | Guard Account 004 |
+| Vehicle | ABC 123 XY        |
 
 ---
 
-**Step 3 — Resident receives notification**
+**Step 3 Resident receives notification**
 
 Mrs. Adeola's in-app notification:
 
@@ -425,6 +425,6 @@ Mrs. Adeola's in-app notification:
 
 **Key principle (from stakeholder brief):**
 
-> *Simple for the resident. Fast for the guard. Controlled by the administrator. Secure for the estate. Affordable to start. Scalable for future use.*
+> _Simple for the resident. Fast for the guard. Controlled by the administrator. Secure for the estate. Affordable to start. Scalable for future use._
 
 The resident SHALL create a permit in under 1 minute. The guard SHALL verify and admit a visitor in a few seconds.

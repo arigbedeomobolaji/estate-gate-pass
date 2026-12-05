@@ -66,7 +66,7 @@ export default function PermitActions(props: Props) {
       } else {
         // Browser doesn't support file sharing  download the image instead
         triggerBlobDownload(blob, `permit-${props.permitNumber}.png`);
-        toast.success("Image saved  share it from your files");
+        toast.success("Image saved. Share it from your files.");
       }
     } catch (e: unknown) {
       if (e instanceof Error && e.name !== "AbortError") {
@@ -107,7 +107,7 @@ export default function PermitActions(props: Props) {
       setConfirmOpen(false);
       router.refresh();
     } catch {
-      toast.error("Network error  try again.");
+      toast.error("Network error. Try again.");
     } finally {
       setCancelBusy(false);
     }

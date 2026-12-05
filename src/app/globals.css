@@ -20,7 +20,7 @@
   --color-danger: var(--danger);
   --font-sans: var(--font-inter);
   --font-heading: var(--font-inter);
-  --font-mono: var(--font-inter-mono, ui-monospace), 'Roboto Mono', monospace;
+  --font-mono: var(--font-inter-mono, ui-monospace), "Roboto Mono", monospace;
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -70,13 +70,20 @@
   --danger: oklch(0.577 0.245 27.325);
 
   /* Font variables (populated by next/font in layout.tsx) */
-  --font-inter: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-inter: "Inter", ui-sans-serif, system-ui, sans-serif;
 }
 
 /* ─── Resets ──────────────────────────────────────────── */
-*, *::before, *::after { box-sizing: border-box; }
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
 
-html { font-size: 15px; -webkit-text-size-adjust: 100%; }
+html {
+  font-size: 15px;
+  -webkit-text-size-adjust: 100%;
+}
 
 body {
   margin: 0;
@@ -88,19 +95,33 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-h1, h2, h3, h4, h5, h6 {
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
   font-family: var(--font-inter);
   letter-spacing: -0.025em;
   line-height: 1.25;
 }
 
-button, input, select, textarea { font: inherit; }
-button { cursor: pointer; }
-a { text-decoration: none; }
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+button {
+  cursor: pointer;
+}
+a {
+  text-decoration: none;
+}
 
 /* ─── Gradient utilities ──────────────────────────────── */
 
-/* Deep navy hero — login panel, accent stat cards, main CTA buttons */
+/* Deep navy hero  login panel, accent stat cards, main CTA buttons */
 .afit-gradient-hero {
   background: linear-gradient(
     135deg,
@@ -110,7 +131,7 @@ a { text-decoration: none; }
   );
 }
 
-/* Lighter navy header — card/table headers */
+/* Lighter navy header  card/table headers */
 .afit-gradient-header {
   background: linear-gradient(
     135deg,
@@ -119,7 +140,7 @@ a { text-decoration: none; }
   );
 }
 
-/* Soft tinted surface — section backgrounds, hover states */
+/* Soft tinted surface  section backgrounds, hover states */
 .afit-gradient-soft {
   background: linear-gradient(
     135deg,
@@ -139,10 +160,22 @@ a { text-decoration: none; }
 }
 
 /* ─── Scrollbar ───────────────────────────────────────── */
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: oklch(0.75 0.08 258); border-radius: 999px; }
-::-webkit-scrollbar-thumb:hover { background: oklch(0.55 0.15 258); }
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: oklch(0.75 0.08 258);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: oklch(0.55 0.15 258);
+}
 
 /* ─── Focus ring for custom elements ─────────────────── */
-[data-radix-focus-guard] { outline: none; }
+[data-radix-focus-guard] {
+  outline: none;
+}
