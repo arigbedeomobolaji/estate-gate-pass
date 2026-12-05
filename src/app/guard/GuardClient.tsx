@@ -316,7 +316,10 @@ export default function GuardClient({
       body: JSON.stringify({ action: "entry", gateId }),
     });
     const d = await r.json();
-    if (!r.ok) { toast.error(d.error || "Entry failed"); return; }
+    if (!r.ok) {
+      toast.error(d.error || "Entry failed");
+      return;
+    }
     toast.success("Entry logged  resident notified");
     verifyToken(token);
     loadStats();
@@ -331,7 +334,10 @@ export default function GuardClient({
       body: JSON.stringify({ action: "exit", gateId }),
     });
     const d = await r.json();
-    if (!r.ok) { toast.error(d.error || "Exit failed"); return; }
+    if (!r.ok) {
+      toast.error(d.error || "Exit failed");
+      return;
+    }
     toast.success("Exit recorded");
     verifyToken(token);
     loadStats();
@@ -935,7 +941,7 @@ export default function GuardClient({
                           month: "short",
                           year: "numeric",
                         })
-                      : "—",
+                      : ",",
                   ],
                   ["Pass status", dep.status],
                 ].map(([lbl, val]) => (
@@ -1154,7 +1160,7 @@ export default function GuardClient({
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           <div>
-            <Label>Search by name, house number, or pass number</Label>
+            <Label>Search by name, house number or pass number</Label>
             <div className="flex gap-2 mt-1">
               <Input
                 value={clQuery}

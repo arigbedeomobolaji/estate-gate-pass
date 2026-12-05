@@ -1,7 +1,16 @@
 "use client";
 import { useState } from "react";
 import { toast } from "sonner";
-import { UserPlus, KeyRound, X, UserCog, Home, Pencil, RefreshCw, Loader2 } from "lucide-react";
+import {
+  UserPlus,
+  KeyRound,
+  X,
+  UserCog,
+  Home,
+  Pencil,
+  RefreshCw,
+  Loader2,
+} from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -77,15 +86,24 @@ export default function HouseholdClient({
 
   // Edit dialog
   const [editTarget, setEditTarget] = useState<Member | null>(null);
-  const [editForm, setEditForm] = useState({ fullName: "", email: "", phone: "" });
+  const [editForm, setEditForm] = useState({
+    fullName: "",
+    email: "",
+    phone: "",
+  });
   const [editBusy, setEditBusy] = useState(false);
   const [editError, setEditError] = useState("");
 
-  const set = (k: keyof FormState, v: string) => setForm((x) => ({ ...x, [k]: v }));
+  const set = (k: keyof FormState, v: string) =>
+    setForm((x) => ({ ...x, [k]: v }));
 
   function openEdit(m: Member) {
     setEditTarget(m);
-    setEditForm({ fullName: m.user.fullName, email: m.user.email ?? "", phone: m.phone });
+    setEditForm({
+      fullName: m.user.fullName,
+      email: m.user.email ?? "",
+      phone: m.phone,
+    });
     setEditError("");
   }
 
@@ -144,7 +162,15 @@ export default function HouseholdClient({
     setMembers((prev) =>
       prev.map((m) =>
         m.id === editTarget.id
-          ? { ...m, phone: data.resident.phone, user: { ...m.user, fullName: data.user.fullName, email: data.user.email } }
+          ? {
+              ...m,
+              phone: data.resident.phone,
+              user: {
+                ...m.user,
+                fullName: data.user.fullName,
+                email: data.user.email,
+              },
+            }
           : m
       )
     );
@@ -190,7 +216,9 @@ export default function HouseholdClient({
     }
     setMembers((prev) =>
       prev.map((m) =>
-        m.id === member.id ? { ...m, user: { ...m.user, active: data.active } } : m
+        m.id === member.id
+          ? { ...m, user: { ...m.user, active: data.active } }
+          : m
       )
     );
     toast.success(
@@ -211,10 +239,17 @@ export default function HouseholdClient({
             border: "1px solid oklch(0.52 0.15 145 / 0.25)",
           }}
         >
-          <KeyRound size={18} className="shrink-0 mt-0.5" style={{ color: "oklch(0.35 0.12 145)" }} />
+          <KeyRound
+            size={18}
+            className="shrink-0 mt-0.5"
+            style={{ color: "oklch(0.35 0.12 145)" }}
+          />
           <div className="flex-1">
-            <div className="font-semibold text-sm mb-2" style={{ color: "oklch(0.35 0.12 145)" }}>
-              Share these credentials with {creds.name} — shown once only
+            <div
+              className="font-semibold text-sm mb-2"
+              style={{ color: "oklch(0.35 0.12 145)" }}
+            >
+              Share these credentials with {creds.name} , shown once only
             </div>
             <div className="font-mono text-sm space-y-0.5">
               <div>
@@ -224,11 +259,17 @@ export default function HouseholdClient({
                 Temp password: <strong>{creds.tempPassword}</strong>
               </div>
             </div>
-            <div className="text-xs mt-2" style={{ color: "oklch(0.45 0.1 145)" }}>
+            <div
+              className="text-xs mt-2"
+              style={{ color: "oklch(0.45 0.1 145)" }}
+            >
               They will be prompted to set a new password on first login.
             </div>
           </div>
-          <button onClick={() => setCreds(null)} className="shrink-0 p-1 rounded">
+          <button
+            onClick={() => setCreds(null)}
+            className="shrink-0 p-1 rounded"
+          >
             <X size={16} style={{ color: "oklch(0.35 0.12 145)" }} />
           </button>
         </div>
@@ -237,7 +278,13 @@ export default function HouseholdClient({
       {/* Add member button */}
       {!showForm && (
         <div>
-          <Button variant="navy" onClick={() => { setShowForm(true); setError(""); }}>
+          <Button
+            variant="navy"
+            onClick={() => {
+              setShowForm(true);
+              setError("");
+            }}
+          >
             <UserPlus size={15} /> Add household member
           </Button>
         </div>
@@ -247,7 +294,9 @@ export default function HouseholdClient({
       {showForm && (
         <Card>
           <CardContent className="pt-5">
-            <div className="font-semibold text-sm mb-4">New household member account</div>
+            <div className="font-semibold text-sm mb-4">
+              New household member account
+            </div>
             <form onSubmit={submitCreate} className="flex flex-col gap-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -262,7 +311,10 @@ export default function HouseholdClient({
                 <div>
                   <Label>
                     Email{" "}
-                    <span className="font-normal text-xs" style={{ color: "var(--muted-foreground)" }}>
+                    <span
+                      className="font-normal text-xs"
+                      style={{ color: "var(--muted-foreground)" }}
+                    >
                       (optional)
                     </span>
                   </Label>
@@ -286,9 +338,14 @@ export default function HouseholdClient({
                 </div>
                 <div>
                   <Label>Relationship *</Label>
-                  <Select value={form.relationship} onChange={(e) => set("relationship", e.target.value)}>
+                  <Select
+                    value={form.relationship}
+                    onChange={(e) => set("relationship", e.target.value)}
+                  >
                     {Object.entries(REL_LABEL).map(([v, l]) => (
-                      <option key={v} value={v}>{l}</option>
+                      <option key={v} value={v}>
+                        {l}
+                      </option>
                     ))}
                   </Select>
                 </div>
@@ -301,9 +358,14 @@ export default function HouseholdClient({
                   color: "var(--muted-foreground)",
                 }}
               >
-                <Home size={13} style={{ color: "var(--afit-navy)", flexShrink: 0 }} />
+                <Home
+                  size={13}
+                  style={{ color: "var(--afit-navy)", flexShrink: 0 }}
+                />
                 Account will be linked to{" "}
-                <strong style={{ color: "var(--text-primary)" }}>&nbsp;{houseNumber}&nbsp;</strong>{" "}
+                <strong style={{ color: "var(--text-primary)" }}>
+                  &nbsp;{houseNumber}&nbsp;
+                </strong>{" "}
                 same as yours.
               </div>
               {error && (
@@ -322,7 +384,14 @@ export default function HouseholdClient({
                 <Button type="submit" variant="navy" disabled={busy}>
                   <UserPlus size={15} /> {busy ? "Creating…" : "Create account"}
                 </Button>
-                <Button type="button" variant="outline" onClick={() => { setShowForm(false); setError(""); }}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setShowForm(false);
+                    setError("");
+                  }}
+                >
                   Cancel
                 </Button>
               </div>
@@ -340,9 +409,15 @@ export default function HouseholdClient({
           >
             <UserPlus size={24} style={{ color: "var(--afit-navy)" }} />
           </div>
-          <div className="font-semibold text-base mb-1">No household members yet</div>
-          <p className="text-sm mb-5" style={{ color: "var(--muted-foreground)" }}>
-            Add your spouse, children, or other family members so they can invite their own visitors.
+          <div className="font-semibold text-base mb-1">
+            No household members yet
+          </div>
+          <p
+            className="text-sm mb-5"
+            style={{ color: "var(--muted-foreground)" }}
+          >
+            Add your spouse, children or other family members so they can
+            invite their own visitors.
           </p>
         </div>
       ) : (
@@ -361,13 +436,23 @@ export default function HouseholdClient({
                       className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 font-bold text-sm text-white mt-0.5"
                       style={{ background: "var(--afit-navy)" }}
                     >
-                      {m.user.fullName.split(" ").map((n) => n[0]).slice(0, 2).join("").toUpperCase()}
+                      {m.user.fullName
+                        .split(" ")
+                        .map((n) => n[0])
+                        .slice(0, 2)
+                        .join("")
+                        .toUpperCase()}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-start justify-between gap-2 flex-wrap mb-1">
                         <div>
-                          <div className="font-semibold text-sm">{m.user.fullName}</div>
-                          <div className="text-xs mt-0.5" style={{ color: "var(--muted-foreground)" }}>
+                          <div className="font-semibold text-sm">
+                            {m.user.fullName}
+                          </div>
+                          <div
+                            className="text-xs mt-0.5"
+                            style={{ color: "var(--muted-foreground)" }}
+                          >
                             {loginId}
                           </div>
                         </div>
@@ -375,8 +460,18 @@ export default function HouseholdClient({
                           className="text-xs font-semibold px-2 py-0.5 rounded-full shrink-0"
                           style={
                             m.user.active
-                              ? { background: "oklch(0.52 0.15 145 / 0.1)", color: "oklch(0.32 0.12 145)", border: "1px solid oklch(0.52 0.15 145 / 0.3)" }
-                              : { background: "oklch(0.577 0.245 27 / 0.08)", color: "oklch(0.42 0.18 27)", border: "1px solid oklch(0.577 0.245 27 / 0.25)" }
+                              ? {
+                                  background: "oklch(0.52 0.15 145 / 0.1)",
+                                  color: "oklch(0.32 0.12 145)",
+                                  border:
+                                    "1px solid oklch(0.52 0.15 145 / 0.3)",
+                                }
+                              : {
+                                  background: "oklch(0.577 0.245 27 / 0.08)",
+                                  color: "oklch(0.42 0.18 27)",
+                                  border:
+                                    "1px solid oklch(0.577 0.245 27 / 0.25)",
+                                }
                           }
                         >
                           {m.user.active ? "Active" : "Inactive"}
@@ -394,7 +489,7 @@ export default function HouseholdClient({
                       )}
 
                       <div className="flex gap-2 flex-wrap mt-2">
-                        {/* Reset / show credentials — only before first login */}
+                        {/* Reset / show credentials , only before first login */}
                         {m.user.mustChangePassword && (
                           <Button
                             size="xs"
@@ -402,7 +497,11 @@ export default function HouseholdClient({
                             disabled={anyBusy}
                             onClick={() => resetCredentials(m)}
                           >
-                            {resetting ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />}
+                            {resetting ? (
+                              <Loader2 size={12} className="animate-spin" />
+                            ) : (
+                              <RefreshCw size={12} />
+                            )}
                             {resetting ? "Generating…" : "Reset credentials"}
                           </Button>
                         )}
@@ -425,7 +524,11 @@ export default function HouseholdClient({
                           onClick={() => toggleActive(m)}
                         >
                           <UserCog size={12} />
-                          {toggling ? "…" : m.user.active ? "Deactivate" : "Activate"}
+                          {toggling
+                            ? "…"
+                            : m.user.active
+                            ? "Deactivate"
+                            : "Activate"}
                         </Button>
                       </div>
                     </div>
@@ -438,12 +541,18 @@ export default function HouseholdClient({
       )}
 
       {/* Edit dialog */}
-      <Dialog open={!!editTarget} onOpenChange={(o) => { if (!o) setEditTarget(null); }}>
+      <Dialog
+        open={!!editTarget}
+        onOpenChange={(o) => {
+          if (!o) setEditTarget(null);
+        }}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Edit member</DialogTitle>
             <DialogDescription>
-              Update details for {editTarget?.user.fullName}. Phone is their login credential if no email is set.
+              Update details for {editTarget?.user.fullName}. Phone is their
+              login credential if no email is set.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={submitEdit} className="flex flex-col gap-4">
@@ -451,21 +560,28 @@ export default function HouseholdClient({
               <Label>Full name *</Label>
               <Input
                 value={editForm.fullName}
-                onChange={(e) => setEditForm((x) => ({ ...x, fullName: e.target.value }))}
+                onChange={(e) =>
+                  setEditForm((x) => ({ ...x, fullName: e.target.value }))
+                }
                 required
               />
             </div>
             <div>
               <Label>
                 Email{" "}
-                <span className="font-normal text-xs" style={{ color: "var(--muted-foreground)" }}>
+                <span
+                  className="font-normal text-xs"
+                  style={{ color: "var(--muted-foreground)" }}
+                >
                   (optional)
                 </span>
               </Label>
               <Input
                 type="email"
                 value={editForm.email}
-                onChange={(e) => setEditForm((x) => ({ ...x, email: e.target.value }))}
+                onChange={(e) =>
+                  setEditForm((x) => ({ ...x, email: e.target.value }))
+                }
                 placeholder="amina@example.com"
               />
             </div>
@@ -473,7 +589,9 @@ export default function HouseholdClient({
               <Label>Phone *</Label>
               <Input
                 value={editForm.phone}
-                onChange={(e) => setEditForm((x) => ({ ...x, phone: e.target.value }))}
+                onChange={(e) =>
+                  setEditForm((x) => ({ ...x, phone: e.target.value }))
+                }
                 required
                 placeholder="08030000001"
               />
@@ -491,11 +609,22 @@ export default function HouseholdClient({
               </div>
             )}
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setEditTarget(null)} disabled={editBusy}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setEditTarget(null)}
+                disabled={editBusy}
+              >
                 Cancel
               </Button>
               <Button type="submit" variant="navy" disabled={editBusy}>
-                {editBusy ? <><Loader2 size={14} className="animate-spin" /> Saving…</> : "Save changes"}
+                {editBusy ? (
+                  <>
+                    <Loader2 size={14} className="animate-spin" /> Saving…
+                  </>
+                ) : (
+                  "Save changes"
+                )}
               </Button>
             </DialogFooter>
           </form>

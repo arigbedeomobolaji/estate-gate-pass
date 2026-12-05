@@ -31,7 +31,7 @@ export default async function AdminUsers() {
     <AppShell user={u} title="User Management">
       <PageHeader
         title="Users & Accounts"
-        description="Provision accounts for residents, guards, and administrators."
+        description="Provision accounts for residents, guards and administrators."
         backHref="/admin"
         backLabel="Admin Dashboard"
       />

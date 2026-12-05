@@ -61,7 +61,7 @@ export default function Login() {
             Secure Gate Access<br />Management
           </h2>
           <p className="text-sm leading-relaxed mb-8" style={{ color: 'oklch(1 0 0 / 0.65)' }}>
-            Manage visitor permits, verify gate entry, and maintain a full audit trail for the estate.
+            Manage visitor permits, verify gate entry and maintain a full audit trail for the estate.
           </p>
           <div className="space-y-3.5">
             {FEATURES.map(f => (
@@ -93,7 +93,7 @@ export default function Login() {
           <div className="mb-9">
             <h1 className="text-[1.75rem] font-extrabold tracking-tight m-0 mb-1.5" style={{ color: 'var(--foreground)' }}>Welcome back</h1>
             <p className="text-sm m-0" style={{ color: 'var(--muted-foreground)' }}>
-              Sign in with your service number, email, or phone number.
+              Sign in with your service number, email or phone number.
             </p>
           </div>
 

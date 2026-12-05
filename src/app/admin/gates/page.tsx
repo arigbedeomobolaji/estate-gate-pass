@@ -16,7 +16,7 @@ export default async function AdminGates() {
     <AppShell user={u} title="Gate Management">
       <PageHeader
         title="Gates"
-        description="Create, rename, and activate gates across the estate."
+        description="Create, rename and activate gates across the estate."
         backHref="/admin"
         backLabel="Admin Dashboard"
       />

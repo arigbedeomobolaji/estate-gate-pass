@@ -25,7 +25,7 @@ export default async function AdminAudit() {
     <AppShell user={u} title="Audit Log">
       <PageHeader
         title="Audit Log"
-        description="Every sensitive action recorded with actor, target, and timestamp."
+        description="Every sensitive action recorded with actor, target and timestamp."
         backHref="/admin"
         backLabel="Admin Dashboard"
       />

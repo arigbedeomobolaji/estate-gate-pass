@@ -26,7 +26,7 @@ export default async function AdminDependents() {
 
   return (
     <AppShell user={u} title="Dependent Passes">
-      <PageHeader title="Dependent Passes" description="Review registrations, approve passes, and manage renewals." backHref="/admin" />
+      <PageHeader title="Dependent Passes" description="Review registrations, approve passes and manage renewals." backHref="/admin" />
       <AdminDependentsClient dependents={JSON.parse(JSON.stringify(dependents))} />
     </AppShell>
   );
