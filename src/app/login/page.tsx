@@ -45,6 +45,7 @@ export default function Login() {
     const data = await res.json();
     setBusy(false);
     if (!res.ok) { setError(data.error || 'Unable to sign in'); return; }
+    if (data.type === 'gate') { r.push('/guard'); r.refresh(); return; }
     if (data.user.mustChangePassword) { r.push('/change-password'); return; }
     const roleDashboard = data.user.role === 'RESIDENT' ? '/resident' : data.user.role === 'GUARD' ? '/guard' : '/admin';
     const redirectTo = new URLSearchParams(window.location.search).get('redirect');

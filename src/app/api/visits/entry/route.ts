@@ -1,18 +1,21 @@
 import { NextResponse } from "next/server";
-import { getSession } from "@/lib/auth";
+import { getGateOrGuardActor } from "@/lib/auth";
 import { grantDemoEntry } from "@/lib/demo-store";
 import { hashToken, validTimeWindow } from "@/lib/permit";
 import { sendPushToUser } from "@/lib/push";
 
 export async function POST(req: Request) {
-  const u = await getSession();
-  if (!u || u.role !== "GUARD" || !u.guard) {
+  const actor = await getGateOrGuardActor();
+  if (!actor) {
     return NextResponse.json({ error: "Guards only" }, { status: 403 });
   }
-  const { permitId, token, gateId } = await req.json();
+  const { permitId, token, gateId: reqGateId } = await req.json();
 
-  if (process.env.DEMO_MODE === "true")
-    return NextResponse.json(grantDemoEntry(u, permitId, gateId));
+  if (process.env.DEMO_MODE === "true" && actor.type === "guard") {
+    const { getSession } = await import("@/lib/auth");
+    const u = await getSession();
+    return NextResponse.json(grantDemoEntry(u!, permitId, reqGateId));
+  }
 
   const { prisma } = await import("@/lib/prisma");
   const p = await prisma.permit.findFirst({
@@ -49,10 +52,15 @@ export async function POST(req: Request) {
     );
   }
 
-  const gate = gateId || u.guard.assignedGateId;
+  const gate =
+    actor.type === "gate"
+      ? reqGateId || actor.gateId
+      : reqGateId || actor.gateId;
   const gateRecord = gate
     ? await prisma.gate.findUnique({ where: { id: gate } })
     : null;
+
+  const entryGuardId = actor.type === "guard" ? actor.guardId : null;
 
   const visit = await prisma.visit.update({
     where: { permitId: p.id },
@@ -60,7 +68,7 @@ export async function POST(req: Request) {
       status: "INSIDE",
       entryAt: new Date(),
       entryGateId: gate,
-      entryGuardId: u.guard.id,
+      entryGuardId,
     },
   });
 
@@ -89,8 +97,8 @@ export async function POST(req: Request) {
 
   await prisma.auditLog.create({
     data: {
-      userId: u.id,
-      guardId: u.guard.id,
+      userId: actor.type === "guard" ? actor.userId : null,
+      guardId: actor.type === "guard" ? actor.guardId : null,
       action: "GRANT_ENTRY",
       targetType: "Permit",
       targetId: p.id,

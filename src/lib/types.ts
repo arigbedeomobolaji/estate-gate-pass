@@ -1,4 +1,9 @@
 export type Role = 'RESIDENT' | 'GUARD' | 'ADMIN';
+
+export type GateSession = {
+  gateId: string;
+  gateName: string;
+};
 export type UserType = 'PERSONNEL' | 'CIVILIAN';
 export type PermitStatus = 'APPROVED' | 'CANCELLED';
 export type VisitStatus = 'EXPECTED' | 'INSIDE' | 'EXITED' | 'DENIED';

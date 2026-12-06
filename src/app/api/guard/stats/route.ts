@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server';
-import { getSession } from '@/lib/auth';
+import { getGateOrGuardActor } from '@/lib/auth';
 import { validTimeWindow } from '@/lib/permit-utils';
 
 export async function GET() {
-  const u = await getSession();
-  if (!u || u.role !== 'GUARD') {
+  const actor = await getGateOrGuardActor();
+  if (!actor) {
     return NextResponse.json({ error: 'Guards only' }, { status: 403 });
   }
 

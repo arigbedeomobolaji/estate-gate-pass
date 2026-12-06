@@ -192,11 +192,11 @@ const VARIANT_STYLES = {
 };
 
 export default function GuardClient({
-  assignedGateId,
-  guardName,
+  gateId: assignedGateId,
+  gateName: guardName,
 }: {
-  assignedGateId: string | null;
-  guardName: string;
+  gateId: string | null;
+  gateName: string;
 }) {
   const [token, setToken] = useState("");
   const [result, setResult] = useState<VerifyResult | null>(null);

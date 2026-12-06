@@ -1,10 +1,11 @@
 import { cookies } from 'next/headers';
 import { SignJWT, jwtVerify } from 'jose';
 import { demoLogin, getDemoUser } from './demo-store';
-import type { User } from './types';
+import type { User, GateSession } from './types';
 
 const secret = new TextEncoder().encode(process.env.AUTH_SECRET || 'development-only-secret-change-me');
 const COOKIE = 'estate_session';
+const GATE_DEVICE_COOKIE = 'gate_device';
 
 export async function signIn(identifier: string, password: string): Promise<User | null> {
   if (process.env.DEMO_MODE === 'true') {
@@ -94,4 +95,67 @@ export async function signOut() {
 
 export function requireRole(user: User | null, roles: User['role'][]) {
   return !!user && roles.includes(user.role);
+}
+
+export async function signInGate(
+  username: string,
+  password: string,
+  deviceToken: string | undefined
+): Promise<{ ok: false; reason: 'credentials' | 'device' } | { ok: true; gate: { id: string; name: string } }> {
+  const { prisma } = await import('./prisma');
+  const bcrypt = (await import('bcryptjs')).default;
+
+  const gate = await prisma.gate.findUnique({ where: { username } });
+  if (!gate || !gate.passwordHash) return { ok: false, reason: 'credentials' };
+  const passOk = await bcrypt.compare(password, gate.passwordHash);
+  if (!passOk) return { ok: false, reason: 'credentials' };
+  if (!gate.deviceToken || gate.deviceToken !== deviceToken) {
+    return { ok: false, reason: 'device' };
+  }
+
+  // Issue gate JWT
+  const token = await new SignJWT({ type: 'gate', gateId: gate.id, gateName: gate.name })
+    .setProtectedHeader({ alg: 'HS256' })
+    .setIssuedAt()
+    .setExpirationTime('12h')
+    .sign(secret);
+
+  (await cookies()).set(COOKIE, token, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: 60 * 60 * 12,
+  });
+
+  return { ok: true, gate: { id: gate.id, name: gate.name } };
+}
+
+export async function getGateSession(): Promise<GateSession | null> {
+  try {
+    const token = (await cookies()).get(COOKIE)?.value;
+    if (!token) return null;
+    const { payload } = await jwtVerify(token, secret);
+    if (payload.type !== 'gate') return null;
+    return {
+      gateId: String(payload.gateId),
+      gateName: String(payload.gateName),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function getGateOrGuardActor(): Promise<
+  | { type: 'guard'; userId: string; guardId: string; gateId: string | null }
+  | { type: 'gate'; gateId: string; gateName: string }
+  | null
+> {
+  // Try gate session first
+  const gate = await getGateSession();
+  if (gate) return { type: 'gate', ...gate };
+  // Try user guard session
+  const u = await getSession();
+  if (!u || u.role !== 'GUARD' || !u.guard) return null;
+  return { type: 'guard', userId: u.id, guardId: u.guard.id, gateId: u.guard.assignedGateId ?? null };
 }

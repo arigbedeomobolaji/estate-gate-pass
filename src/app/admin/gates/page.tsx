@@ -8,10 +8,24 @@ export default async function AdminGates() {
   const u = await getSession();
   if (!u || u.role !== 'ADMIN') redirect('/login');
   const { prisma } = await import('@/lib/prisma');
-  const gates = await prisma.gate.findMany({
+  const rawGates = await prisma.gate.findMany({
+    select: {
+      id: true,
+      name: true,
+      description: true,
+      active: true,
+      username: true,
+      deviceToken: true,
+      _count: { select: { guards: true, entryVisits: true } },
+    },
     orderBy: { name: 'asc' },
-    include: { _count: { select: { guards: true, entryVisits: true } } },
   });
+  const gates = rawGates.map(({ username, deviceToken, description, ...rest }) => ({
+    ...rest,
+    description: description ?? undefined,
+    hasCredentials: !!username,
+    isPaired: !!deviceToken,
+  }));
   return (
     <AppShell user={u} title="Gate Management">
       <PageHeader
@@ -20,7 +34,7 @@ export default async function AdminGates() {
         backHref="/admin"
         backLabel="Admin Dashboard"
       />
-      <GatesClient initialGates={gates as any} />
+      <GatesClient initialGates={gates} />
     </AppShell>
   );
 }

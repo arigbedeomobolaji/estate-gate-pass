@@ -1,15 +1,15 @@
 import { NextResponse } from 'next/server';
-import { getSession } from '@/lib/auth';
+import { getGateOrGuardActor } from '@/lib/auth';
 import { sendPushToUser } from '@/lib/push';
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const u = await getSession();
-  if (!u || u.role !== 'GUARD' || !u.guard) {
+  const actor = await getGateOrGuardActor();
+  if (!actor) {
     return NextResponse.json({ error: 'Guards only' }, { status: 403 });
   }
 
   const { id } = await params;
-  const { action, gateId } = await req.json() as { action: 'entry' | 'exit'; gateId?: string };
+  const { action, gateId: reqGateId } = await req.json() as { action: 'entry' | 'exit'; gateId?: string };
 
   const { prisma } = await import('@/lib/prisma');
 
@@ -23,11 +23,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ error: `Pass is ${dependent.status.toLowerCase()}` }, { status: 409 });
   }
 
+  const gateId = reqGateId ?? (actor.type === 'gate' ? actor.gateId : (actor.gateId ?? null));
+  const guardId = actor.type === 'guard' ? actor.guardId : null;
   const gate = gateId ? await prisma.gate.findUnique({ where: { id: gateId } }) : null;
 
   if (action === 'entry') {
     const entry = await prisma.dependentEntry.create({
-      data: { dependentId: id, gateId: gateId ?? null, guardId: u.guard.id },
+      data: { dependentId: id, gateId: gateId ?? null, guardId },
     });
 
     const title = 'Dependent entered base';
@@ -39,7 +41,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     sendPushToUser(prisma, dependent.resident.userId, { title, body, tag: `dep-entry-${id}`, data: { url: '/resident/dependents' } }).catch(() => {});
 
     await prisma.auditLog.create({
-      data: { userId: u.id, guardId: u.guard.id, action: 'DEPENDENT_ENTRY', targetType: 'Dependent', targetId: id, gateId: gateId ?? null },
+      data: {
+        userId: actor.type === 'guard' ? actor.userId : null,
+        guardId,
+        action: 'DEPENDENT_ENTRY',
+        targetType: 'Dependent',
+        targetId: id,
+        gateId: gateId ?? null,
+      },
     });
 
     return NextResponse.json({ ok: true, entry });
@@ -55,7 +64,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     });
 
     await prisma.auditLog.create({
-      data: { userId: u.id, guardId: u.guard.id, action: 'DEPENDENT_EXIT', targetType: 'Dependent', targetId: id, gateId: gateId ?? null },
+      data: {
+        userId: actor.type === 'guard' ? actor.userId : null,
+        guardId,
+        action: 'DEPENDENT_EXIT',
+        targetType: 'Dependent',
+        targetId: id,
+        gateId: gateId ?? null,
+      },
     });
 
     return NextResponse.json({ ok: true, entry });

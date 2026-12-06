@@ -7,13 +7,22 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Plus, Pencil, Check, X, DoorOpen } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Plus, Pencil, Check, X, DoorOpen, KeyRound, Smartphone } from "lucide-react";
 
 type GateRow = {
   id: string;
   name: string;
   description?: string;
   active: boolean;
+  hasCredentials: boolean;
+  isPaired: boolean;
   _count: { guards: number; entryVisits: number };
 };
 
@@ -35,6 +44,16 @@ export default function GatesClient({
   const [toggleConfirm, setToggleConfirm] = useState<GateRow | null>(null);
   const [toggleBusy, setToggleBusy] = useState(false);
 
+  // Credentials dialog
+  const [credTarget, setCredTarget] = useState<GateRow | null>(null);
+  const [credForm, setCredForm] = useState({ username: "", password: "" });
+  const [credBusy, setCredBusy] = useState(false);
+
+  // Pair device dialog
+  const [pairTarget, setPairTarget] = useState<GateRow | null>(null);
+  const [pairUrl, setPairUrl] = useState<string | null>(null);
+  const [pairBusy, setPairBusy] = useState(false);
+
   async function create(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -52,7 +71,7 @@ export default function GatesClient({
     }
     setGates((prev) => [
       ...prev,
-      { ...data.gate, _count: { guards: 0, entryVisits: 0 } },
+      { ...data.gate, hasCredentials: false, isPaired: false, _count: { guards: 0, entryVisits: 0 } },
     ]);
     setName("");
     setDesc("");
@@ -93,6 +112,48 @@ export default function GatesClient({
     setToggleConfirm(null);
   }
 
+  async function saveCredentials() {
+    if (!credTarget) return;
+    setCredBusy(true);
+    const res = await fetch(`/api/admin/gates/${credTarget.id}/credentials`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(credForm),
+    });
+    const data = await res.json();
+    setCredBusy(false);
+    if (!res.ok) {
+      toast.error(data.error || "Failed to save credentials");
+      return;
+    }
+    setGates((prev) =>
+      prev.map((g) => g.id === credTarget.id ? { ...g, hasCredentials: true } : g)
+    );
+    toast.success(`Credentials set for "${credTarget.name}"`);
+    setCredTarget(null);
+    setCredForm({ username: "", password: "" });
+  }
+
+  async function generatePairLink(gate: GateRow) {
+    setPairTarget(gate);
+    setPairUrl(null);
+    setPairBusy(true);
+    const res = await fetch(`/api/admin/gates/${gate.id}/pair`, {
+      method: "POST",
+    });
+    const data = await res.json();
+    setPairBusy(false);
+    if (!res.ok) {
+      toast.error(data.error || "Failed to generate pairing link");
+      setPairTarget(null);
+      return;
+    }
+    setPairUrl(data.setupUrl);
+    setGates((prev) =>
+      prev.map((g) => g.id === gate.id ? { ...g, isPaired: true } : g)
+    );
+  }
+
   return (
     <div className="max-w-4xl flex flex-col gap-5">
       <ConfirmDialog
@@ -109,6 +170,91 @@ export default function GatesClient({
         onConfirm={confirmToggle}
         onCancel={() => setToggleConfirm(null)}
       />
+
+      {/* Set Credentials Dialog */}
+      <Dialog open={!!credTarget} onOpenChange={(open) => { if (!open) { setCredTarget(null); setCredForm({ username: "", password: "" }); } }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Set Gate Credentials — {credTarget?.name}</DialogTitle>
+          </DialogHeader>
+          <div className="flex flex-col gap-4 py-2">
+            <div>
+              <Label>Username</Label>
+              <Input
+                value={credForm.username}
+                onChange={(e) => setCredForm((f) => ({ ...f, username: e.target.value }))}
+                placeholder="main-gate"
+                minLength={3}
+              />
+            </div>
+            <div>
+              <Label>Password</Label>
+              <Input
+                type="password"
+                value={credForm.password}
+                onChange={(e) => setCredForm((f) => ({ ...f, password: e.target.value }))}
+                placeholder="Min 8 characters"
+                minLength={8}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setCredTarget(null); setCredForm({ username: "", password: "" }); }} disabled={credBusy}>
+              Cancel
+            </Button>
+            <Button
+              variant="navy"
+              onClick={saveCredentials}
+              disabled={credBusy || credForm.username.length < 3 || credForm.password.length < 8}
+            >
+              {credBusy ? "Saving…" : "Save credentials"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Pair Device Dialog */}
+      <Dialog open={!!pairTarget} onOpenChange={(open) => { if (!open) { setPairTarget(null); setPairUrl(null); } }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Pair Device — {pairTarget?.name}</DialogTitle>
+          </DialogHeader>
+          <div className="py-2">
+            {pairBusy && (
+              <p className="text-sm text-center py-4" style={{ color: "var(--muted-foreground)" }}>
+                Generating link…
+              </p>
+            )}
+            {pairUrl && (
+              <div className="flex flex-col gap-3">
+                <p className="text-sm" style={{ color: "var(--muted-foreground)" }}>
+                  Open this link on the gate tablet to register it. The link expires in 2 hours.
+                </p>
+                <div
+                  className="rounded-xl px-4 py-3 font-mono text-sm break-all"
+                  style={{ background: "var(--muted)", border: "1px solid var(--border)" }}
+                >
+                  {typeof window !== "undefined" ? `${window.location.origin}${pairUrl}` : pairUrl}
+                </div>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    const full = typeof window !== "undefined" ? `${window.location.origin}${pairUrl}` : pairUrl!;
+                    navigator.clipboard.writeText(full).then(() => toast.success("Link copied"));
+                  }}
+                >
+                  Copy link
+                </Button>
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setPairTarget(null); setPairUrl(null); }}>
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Add gate */}
       <Card>
@@ -182,6 +328,7 @@ export default function GatesClient({
                   "Description",
                   "Guards",
                   "Total entries",
+                  "Login",
                   "Status",
                   "",
                 ].map((h) => (
@@ -249,10 +396,34 @@ export default function GatesClient({
                     {g._count.entryVisits}
                   </td>
                   <td className="px-4 py-3 whitespace-nowrap">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="inline-flex items-center gap-1 text-xs"
+                        title={g.hasCredentials ? "Credentials set" : "No credentials"}
+                      >
+                        <span
+                          className="w-2 h-2 rounded-full"
+                          style={{ background: g.hasCredentials ? "oklch(0.52 0.15 145)" : "#d1d5db" }}
+                        />
+                        Creds
+                      </span>
+                      <span
+                        className="inline-flex items-center gap-1 text-xs"
+                        title={g.isPaired ? "Device paired" : "Not paired"}
+                      >
+                        <span
+                          className="w-2 h-2 rounded-full"
+                          style={{ background: g.isPaired ? "oklch(0.52 0.15 145)" : "#d1d5db" }}
+                        />
+                        Paired
+                      </span>
+                    </div>
+                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap">
                     <Badge status={g.active ? "ACTIVE" : "INACTIVE"} />
                   </td>
                   <td className="px-4 py-3 whitespace-nowrap">
-                    <div className="flex gap-2">
+                    <div className="flex gap-2 flex-wrap">
                       {editing?.id === g.id ? (
                         <>
                           <Button
@@ -289,6 +460,25 @@ export default function GatesClient({
                             }
                           >
                             <Pencil size={12} /> Edit
+                          </Button>
+                          <Button
+                            size="xs"
+                            variant="outline"
+                            onClick={() => {
+                              setCredTarget(g);
+                              setCredForm({ username: "", password: "" });
+                            }}
+                            title="Set gate login credentials"
+                          >
+                            <KeyRound size={12} /> Credentials
+                          </Button>
+                          <Button
+                            size="xs"
+                            variant="outline"
+                            onClick={() => generatePairLink(g)}
+                            title="Generate device pairing link"
+                          >
+                            <Smartphone size={12} /> Pair device
                           </Button>
                           <Button
                             size="xs"

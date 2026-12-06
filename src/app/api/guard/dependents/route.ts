@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
-import { getSession } from '@/lib/auth';
+import { getGateOrGuardActor } from '@/lib/auth';
 
 export async function GET(req: Request) {
-  const u = await getSession();
-  if (!u || u.role !== 'GUARD') return NextResponse.json({ error: 'Guards only' }, { status: 403 });
+  const actor = await getGateOrGuardActor();
+  if (!actor) return NextResponse.json({ error: 'Guards only' }, { status: 403 });
 
   const { searchParams } = new URL(req.url);
   const q = searchParams.get('q')?.trim() ?? '';

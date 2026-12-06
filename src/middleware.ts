@@ -16,6 +16,7 @@ const STATIC_EXEMPT = [
   "/icons/",
   "/screenshots/",
   "/offline.html",
+  "/gate-setup/",
 ];
 
 function roleDashboard(role: unknown) {
@@ -37,6 +38,9 @@ export async function middleware(req: NextRequest) {
     if (token) {
       try {
         const { payload } = await jwtVerify(token, secret);
+        if (payload.type === 'gate') {
+          return NextResponse.redirect(new URL('/guard', req.url));
+        }
         const dest = payload.mcp === true ? "/change-password" : roleDashboard(payload.role);
         return NextResponse.redirect(new URL(dest, req.url));
       } catch { /* expired token — let them log in again */ }
@@ -66,7 +70,8 @@ export async function middleware(req: NextRequest) {
 
   try {
     const { payload } = await jwtVerify(token, secret);
-    if (payload.mcp === true) {
+    // Gate sessions don't have mcp flag — don't redirect them to change-password
+    if (payload.type !== 'gate' && payload.mcp === true) {
       return NextResponse.redirect(new URL("/change-password", req.url));
     }
   } catch {

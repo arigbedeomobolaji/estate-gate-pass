@@ -66,6 +66,8 @@ enum AuditAction {
   DEPENDENT_EXIT
   CREATE_HOUSEHOLD_MEMBER
   DEACTIVATE_HOUSEHOLD_MEMBER
+  SET_GATE_CREDENTIALS
+  PAIR_GATE_DEVICE
 }
 
 enum DependentStatus {
@@ -138,12 +140,17 @@ model Guard {
 }
 
 model Gate {
-  id          String   @id @default(cuid())
-  name        String   @unique
-  description String?
-  active      Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id               String    @id @default(cuid())
+  name             String    @unique
+  description      String?
+  active           Boolean   @default(true)
+  username         String?   @unique
+  passwordHash     String?
+  deviceToken      String?   @unique
+  setupToken       String?   @unique
+  setupTokenExpiry DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
   guards           Guard[]
   entryVisits      Visit[]          @relation("entryGate")
   exitVisits       Visit[]          @relation("exitGate")
