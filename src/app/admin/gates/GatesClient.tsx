@@ -215,7 +215,7 @@ export default function GatesClient({
       <Dialog open={!!credTarget} onOpenChange={(open) => { if (!open) { setCredTarget(null); setCredForm({ username: "", password: "" }); } }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Set Gate Credentials — {credTarget?.name}</DialogTitle>
+            <DialogTitle>Set Gate Credentials: {credTarget?.name}</DialogTitle>
           </DialogHeader>
           <div className="flex flex-col gap-4 py-2">
             <div>
@@ -257,7 +257,7 @@ export default function GatesClient({
       <Dialog open={!!pairTarget} onOpenChange={(open) => { if (!open) { setPairTarget(null); setPairUrl(null); setPairQr(null); } }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Pair Device — {pairTarget?.name}</DialogTitle>
+            <DialogTitle>Pair Device: {pairTarget?.name}</DialogTitle>
           </DialogHeader>
           <div className="py-2">
             {pairBusy && (
