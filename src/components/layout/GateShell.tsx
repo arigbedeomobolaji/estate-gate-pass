@@ -4,9 +4,8 @@ import { WifiOff, Shield, LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 export default function GateShell({ gateName, children }: { gateName: string; children: React.ReactNode }) {
-  const [isOffline, setIsOffline] = useState(() => typeof navigator !== 'undefined' ? !navigator.onLine : false);
+  const [isOffline, setIsOffline] = useState(false);
   useEffect(() => {
-    setIsOffline(!navigator.onLine);
     const on = () => setIsOffline(false);
     const off = () => setIsOffline(true);
     window.addEventListener('online', on);
