@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import QRCode from "qrcode";
 import { toast } from "sonner";
 import Badge from "@/components/ui/Badge";
@@ -15,7 +16,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { Plus, Pencil, Check, X, DoorOpen, KeyRound, Smartphone, Trash2, Eye, EyeOff } from "lucide-react";
+import { Plus, Pencil, Check, X, DoorOpen, KeyRound, Smartphone, Trash2, Eye, EyeOff, ClipboardList } from "lucide-react";
 
 type GateRow = {
   id: string;
@@ -32,6 +33,7 @@ export default function GatesClient({
 }: {
   initialGates: GateRow[];
 }) {
+  const router = useRouter();
   const [gates, setGates] = useState(initialGates);
   const [name, setName] = useState("");
   const [desc, setDesc] = useState("");
@@ -519,6 +521,14 @@ export default function GatesClient({
                         </>
                       ) : (
                         <>
+                          <Button
+                            size="xs"
+                            variant="outline"
+                            onClick={() => router.push(`/admin/gates/${g.id}`)}
+                            title="View gate activity log"
+                          >
+                            <ClipboardList size={12} /> Log
+                          </Button>
                           <Button
                             size="xs"
                             variant="outline"
