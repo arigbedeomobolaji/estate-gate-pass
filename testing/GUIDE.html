@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>NAF Base Access Control — UAT Testing Guide</title>
+<title>NAF Base Access Control: UAT Testing Guide</title>
 <style>
   *, *::before, *::after { box-sizing: border-box; }
 
@@ -225,25 +225,25 @@
   </div>
   <h1>UAT Testing Guide</h1>
   <p style="margin:0;font-size:15px;color:rgba(255,255,255,0.75);max-width:580px;">
-    Step-by-step scenarios for user acceptance testing. Work through each section in order — later sections depend on data created in earlier ones.
+    Step-by-step scenarios for user acceptance testing. Work through each section in order; later sections depend on data created in earlier ones.
   </p>
   <div class="cover-meta">
-    <span><strong>App URL</strong> — <a href="https://estate-access-v1-1.vercel.app" style="color:#93c5fd;">estate-access-v1-1.vercel.app</a></span>
-    <span><strong>Delivery date</strong> — 06 Dec 2026</span>
-    <span><strong>Version</strong> — v1.1</span>
+    <span><strong>App URL</strong>: <a href="https://estate-access-v1-1.vercel.app" style="color:#93c5fd;">estate-access-v1-1.vercel.app</a></span>
+    <span><strong>Delivery date</strong>: 06 Dec 2026</span>
+    <span><strong>Version</strong>: v1.1</span>
   </div>
 </div>
 
 <!-- ══ BODY ══ -->
 <div class="page">
 
-<h2><span class="sec-num">▸</span> Seed Accounts — Ready to Use</h2>
+<h2><span class="sec-num">▸</span> Seed Accounts: Ready to Use</h2>
 <p>All passwords are <code>ChangeMe123!</code></p>
 
 <table>
   <thead><tr><th>Role</th><th>Email</th><th>Service Number</th><th>House / Gate</th></tr></thead>
   <tbody>
-    <tr><td>Admin</td><td>admin@example.com</td><td>NAF/ADMIN1</td><td>—</td></tr>
+    <tr><td>Admin</td><td>admin@example.com</td><td>NAF/ADMIN1</td><td>N/A</td></tr>
     <tr><td>Resident (Personnel)</td><td>resident@example.com</td><td>NAF/12345</td><td>Block B, Flat 12</td></tr>
     <tr><td>Resident (Personnel)</td><td>adeola@example.com</td><td>NAF/23456</td><td>Block C, Flat 18</td></tr>
     <tr><td>Resident (Civilian)</td><td>fatima@example.com</td><td><em>email only</em></td><td>Block A, Flat 06</td></tr>
@@ -252,7 +252,7 @@
 
 <blockquote><p>Gates are accessed via gate credentials (not individual guard accounts). Set credentials and pair devices via <strong>Admin → Gates</strong> (see Section 1.6b).</p></blockquote>
 
-<p><strong>Gate login credentials</strong> (set by admin — see Section 1.6b):</p>
+<p><strong>Gate login credentials</strong> (set by admin; see Section 1.6b):</p>
 <table>
   <thead><tr><th>Gate</th><th>Username</th><th>Password</th></tr></thead>
   <tbody>
@@ -273,7 +273,7 @@
   <li>Go to <strong>Users &amp; Accounts → Create Account</strong></li>
   <li>Fill in: Full name: <code>Bello Musa</code> · Email: <code>bello.musa@naftest.com</code> · Role: <code>Resident</code> · User type: <code>Personnel</code> · Service number: <code>NAF/99001</code> · House: <code>Block G, Flat 01</code> · Phone: <code>08099990001</code></li>
   <li>Click <strong>Create account</strong></li>
-  <li>✅ Green credentials banner appears with a temp password — <strong>copy it</strong></li>
+  <li>✅ Green credentials banner appears with a temp password; copy it</li>
   <li>Open a new Incognito tab → log in as <code>bello.musa@naftest.com</code> with that temp password</li>
   <li>✅ Redirected to <code>/change-password</code> (forced change screen, NOT the dashboard)</li>
   <li>Set a new password (e.g. <code>Test1234!</code>) → submit</li>
@@ -321,7 +321,7 @@
   <li>✅ Appears in list</li>
   <li>Click <strong>…</strong> → <strong>Edit</strong> → rename to <code>Rear Gate</code> → save → ✅ name updates</li>
   <li>Click <strong>…</strong> → <strong>Deactivate</strong> → ✅ status shows inactive</li>
-  <li>✅ The deactivated gate retains any existing device pairing — deactivating does <strong>not</strong> clear device binding</li>
+  <li>✅ The deactivated gate retains any existing device pairing; deactivating does <strong>not</strong> clear device binding</li>
   <li>Click <strong>…</strong> → <strong>Activate</strong> → ✅ gate reactivates</li>
 </ol>
 
@@ -329,7 +329,7 @@
 <p>Each physical gate tablet has its own shared credentials bound to that specific device.</p>
 
 <div class="step-block">
-  <strong>Step A — Set credentials</strong>
+  <strong>Step A: Set credentials</strong>
   <ol>
     <li>Admin → <strong>Gates</strong> → find <strong>Main Base Gate</strong> → click <strong>…</strong> → <strong>Set credentials</strong></li>
     <li>Enter: Username <code>main-gate</code> · Password <code>GatePass1!</code></li>
@@ -339,39 +339,39 @@
 </div>
 
 <div class="step-block">
-  <strong>Step B — Pair the device</strong>
+  <strong>Step B: Pair the device</strong>
   <ol>
     <li>Click <strong>…</strong> → <strong>Pair device</strong> next to Main Base Gate</li>
     <li>✅ Dialog shows both a <strong>setup URL</strong> and a <strong>QR code</strong> for pairing</li>
     <li>Copy the URL → open it in a <strong>new browser tab</strong> (simulates opening on the gate tablet)</li>
-    <li>✅ Green success page: "Device paired successfully — this device is now registered for Main Base Gate"</li>
+    <li>✅ Green success page: "Device paired successfully. This device is now registered for Main Base Gate"</li>
     <li>✅ Table row shows a green <strong>Paired</strong> badge and the <strong>date/time</strong> the device was paired</li>
     <li>✅ Hovering over the paired date shows the full timestamp</li>
   </ol>
 </div>
 
 <div class="step-block">
-  <strong>Step C — Verify re-pair is blocked</strong>
+  <strong>Step C: Verify re-pair is blocked</strong>
   <ol>
     <li>Back on the Gates page → click <strong>…</strong> next to Main Base Gate</li>
-    <li>✅ The <strong>Pair device</strong> option is not available — a device is already paired</li>
+    <li>✅ The <strong>Pair device</strong> option is not available (a device is already paired)</li>
     <li>Only <strong>Reset pairing</strong> is available (a separate, explicit destructive action)</li>
   </ol>
 </div>
 
 <div class="step-block">
-  <strong>Step D — Log in as a gate</strong>
+  <strong>Step D: Log in as a gate</strong>
   <ol>
     <li>In the same tab where you paired the device (Step B), navigate to <code>/login</code></li>
     <li>Enter username: <code>main-gate</code> · password: <code>GatePass1!</code> → Sign in</li>
-    <li>✅ Taken directly to the guard scanner screen (no sidebar — gate layout)</li>
+    <li>✅ Taken directly to the guard scanner screen (no sidebar (gate layout))</li>
     <li>✅ Top bar shows the gate name: <strong>Main Base Gate</strong></li>
     <li>✅ QR scanner and permit search box are both visible</li>
   </ol>
 </div>
 
 <div class="step-block">
-  <strong>Step E — Verify device binding (security check)</strong>
+  <strong>Step E: Verify device binding (security check)</strong>
   <ol>
     <li>Open an <strong>Incognito window</strong> (a device that was never paired)</li>
     <li>Try logging in with <code>main-gate</code> / <code>GatePass1!</code></li>
@@ -380,13 +380,13 @@
 </div>
 
 <div class="step-block">
-  <strong>Step F — Reset pairing <span class="new-badge">new</span></strong>
+  <strong>Step F: Reset pairing <span class="new-badge">new</span></strong>
   <ol>
     <li>Admin → <strong>Gates</strong> → click <strong>…</strong> → <strong>Reset pairing</strong></li>
     <li>✅ Confirmation dialog: "Reset device pairing for Main Base Gate?"</li>
     <li>Confirm → ✅ Paired badge disappears; date column is blank</li>
     <li>✅ "Pair device" option is available again in the dropdown</li>
-    <li>Gate credentials (username/password) are <strong>not</strong> affected — only the device binding is removed</li>
+    <li>Gate credentials (username/password) are <strong>not</strong> affected; only the device binding is removed</li>
     <li>Try logging in as <code>main-gate</code> from the previously-paired device → ✅ login rejected</li>
   </ol>
 </div>
@@ -424,7 +424,7 @@
 <h3>1.9 Export CSV</h3>
 <ol>
   <li>Admin → <strong>Permit Monitoring</strong> → click <strong>Export CSV</strong></li>
-  <li>✅ CSV file downloads named <code>permits-*.csv</code> — open in Excel and confirm rows/headers</li>
+  <li>✅ CSV file downloads named <code>permits-*.csv</code>; open in Excel and confirm rows/headers</li>
 </ol>
 
 <h3>1.10 Permit rules</h3>
@@ -441,7 +441,7 @@
   <li>For a <strong>PENDING</strong> dependent: click <strong>…</strong> → ✅ shows <strong>Approve</strong></li>
   <li>For an <strong>ACTIVE</strong> dependent: click <strong>…</strong> → ✅ shows <strong>Renew</strong> and <strong>Revoke</strong></li>
   <li>For an <strong>EXPIRED</strong> dependent: click <strong>…</strong> → ✅ shows <strong>Renew</strong> only</li>
-  <li>For a <strong>REVOKED</strong> dependent: ✅ no <strong>…</strong> menu at all — there are no available actions</li>
+  <li>For a <strong>REVOKED</strong> dependent: ✅ no <strong>…</strong> menu at all; there are no available actions</li>
 </ol>
 
 <!-- ══════════════════════════════════════════════ -->
@@ -454,7 +454,7 @@
   <li>Click <strong>Create approved permit</strong></li>
   <li>✅ Permit number in format <code>EST-YYYYMMDD-XXXXXX</code></li>
   <li>✅ QR code visible · Status badge: <strong>APPROVED</strong></li>
-  <li><strong>Copy the permit number</strong> — needed in Section 3</li>
+  <li><strong>Copy the permit number</strong>; needed in in Section 3</li>
 </ol>
 
 <h3>2.2 Create permit with a photo</h3>
@@ -467,7 +467,7 @@
 <h3>2.3 Time validation</h3>
 <ol>
   <li>New Permit → set arrival: <code>17:00</code>, departure: <code>09:00</code></li>
-  <li>✅ Error: "Start time must be before end time" — form does NOT submit</li>
+  <li>✅ Error: "Start time must be before end time"; the form does NOT submit</li>
 </ol>
 
 <h3>2.4 Cancel a permit</h3>
@@ -481,7 +481,7 @@
 <ol>
   <li>Admin must have changed max free days to <code>5</code> (from step 1.10)</li>
   <li>New Permit → tick <strong>Multi-day permit</strong> → start: today, end: 10 days from now</li>
-  <li>✅ Amber warning: "Extended permit — charge applies"</li>
+  <li>✅ Amber warning: "Extended permit: charge applies"</li>
   <li>✅ Submit disabled until acknowledgement checkbox is ticked</li>
   <li>Tick checkbox → submit → ✅ permit created · Reset max free days to 30 in admin</li>
 </ol>
@@ -495,7 +495,7 @@
 <!-- ══════════════════════════════════════════════ -->
 <h2><span class="sec-num">3</span> Gate: Permit Verification &amp; Entry</h2>
 
-<blockquote><p>The scanner screen is accessed <strong>only via gate credentials on a paired device</strong> (Section 1.6b). There are no individual guard accounts — the gate itself is the authenticated actor.</p></blockquote>
+<blockquote><p>The scanner screen is accessed <strong>only via gate credentials on a paired device</strong> (Section 1.6b). There are no individual guard accounts; the gate itself is the authenticated actor.</p></blockquote>
 
 <h3>3.1 Verify a valid permit by number</h3>
 <ol>
@@ -602,7 +602,7 @@
   <li>✅ The next morning, that pass shows <strong>EXPIRED</strong> status</li>
   <li>✅ Admin can then click <strong>…</strong> → <strong>Renew</strong> to issue a new validity period</li>
 </ol>
-<blockquote><p><strong>For immediate testing:</strong> Trigger <code>GET /api/cron/expire-dependents</code> with the <code>CRON_SECRET</code> Authorization header — it expires eligible passes immediately without waiting for midnight.</p></blockquote>
+<blockquote><p><strong>For immediate testing:</strong> Trigger <code>GET /api/cron/expire-dependents</code> with the <code>CRON_SECRET</code> Authorization header; it expires eligible passes immediately without waiting for midnight.</p></blockquote>
 
 <h3>4.8 Download and share a dependent pass image <span class="new-badge">new</span></h3>
 <ol>
@@ -663,7 +663,7 @@
 <h3>6.3 Offline banner (no false positive on mobile) <span class="new-badge">updated</span></h3>
 <ol>
   <li>Log in as a resident on a <strong>mobile phone with active internet</strong></li>
-  <li>✅ No offline banner should appear — the banner must NOT fire on a connected device</li>
+  <li>✅ No offline banner should appear; the banner must NOT fire on a connected device</li>
   <li>Put the phone in Airplane Mode → ✅ Amber "You are offline" banner appears</li>
   <li>Turn Airplane Mode off → ✅ banner disappears</li>
 </ol>
@@ -715,9 +715,9 @@
 <table>
   <thead><tr><th>Issue</th><th>Fix</th></tr></thead>
   <tbody>
-    <tr><td>Login rejected with correct credentials</td><td>Account may be deactivated — check admin Users list</td></tr>
+    <tr><td>Login rejected with correct credentials</td><td>Account may be deactivated; check admin Users list</td></tr>
     <tr><td>"Start time must be before end time" error</td><td>Swap the arrival/departure times</td></tr>
-    <tr><td>Photo not uploading</td><td>Check internet connection — Cloudinary upload requires network</td></tr>
+    <tr><td>Photo not uploading</td><td>Check internet connection; Cloudinary upload requires network</td></tr>
     <tr><td>QR code not visible</td><td>Try hard refresh; it renders client-side</td></tr>
     <tr><td>Clearance list shows no results</td><td>Dependent pass status must be ACTIVE (admin must approve first)</td></tr>
     <tr><td>Household member can't log in</td><td>Check if deactivated in My Household page</td></tr>
@@ -725,7 +725,7 @@
     <tr><td>Gate login rejected: "device not registered"</td><td>Admin must generate a setup URL and open it on this specific tablet first</td></tr>
     <tr><td>Gate setup URL shows "token expired or invalid"</td><td>Setup links expire after 2 hours. Admin must click "Pair device" again to generate a fresh link.</td></tr>
     <tr><td>"Pair device" option is missing / greyed out</td><td>A device is already paired. Use "Reset pairing" first to unpair the existing device.</td></tr>
-    <tr><td>Gate login rejected after Reset pairing</td><td>Expected — the previously paired device is deregistered. Open the new setup URL on the new device.</td></tr>
+    <tr><td>Gate login rejected after Reset pairing</td><td>Expected. The previously paired device is deregistered. Open the new setup URL on the new device.</td></tr>
     <tr><td>Dependent still shows ACTIVE after end date passes</td><td>The nightly cron runs at 23:59. Trigger <code>/api/cron/expire-dependents</code> manually with CRON_SECRET to test immediately.</td></tr>
     <tr><td>Scan shows only "!" with no permit details</td><td>Ensure the gate is logged in on a paired device. Log out and log back in via gate credentials on the paired device.</td></tr>
   </tbody>
