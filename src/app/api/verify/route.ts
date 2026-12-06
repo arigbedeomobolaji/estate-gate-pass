@@ -1,12 +1,15 @@
 import { NextResponse } from 'next/server';
-import { getSession } from '@/lib/auth';
+import { getSession, getGateOrGuardActor } from '@/lib/auth';
 import { verifyDemoPermit } from '@/lib/demo-store';
 import { hashToken, validTimeWindow } from '@/lib/permit';
 
 export async function POST(req: Request) {
-  const u = await getSession();
-  if (!u || !['GUARD', 'ADMIN'].includes(u.role)) {
-    return NextResponse.json({ error: 'Guards or administrators only' }, { status: 403 });
+  const actor = await getGateOrGuardActor();
+  if (!actor) {
+    const u = await getSession();
+    if (!u || u.role !== 'ADMIN') {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
+    }
   }
   const { token } = await req.json();
   if (!token) return NextResponse.json({ error: 'Token required' }, { status: 400 });
