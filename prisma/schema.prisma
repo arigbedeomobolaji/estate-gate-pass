@@ -147,6 +147,7 @@ model Gate {
   username         String?   @unique
   passwordHash     String?
   deviceToken      String?   @unique
+  devicePairedAt   DateTime?
   setupToken       String?   @unique
   setupTokenExpiry DateTime?
   createdAt        DateTime  @default(now())

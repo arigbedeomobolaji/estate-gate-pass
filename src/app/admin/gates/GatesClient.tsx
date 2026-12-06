@@ -25,6 +25,7 @@ type GateRow = {
   active: boolean;
   hasCredentials: boolean;
   isPaired: boolean;
+  devicePairedAt: string | null;
   _count: { guards: number; entryVisits: number };
 };
 
@@ -88,7 +89,7 @@ export default function GatesClient({
     }
     setGates((prev) => [
       ...prev,
-      { ...data.gate, hasCredentials: false, isPaired: false, _count: { guards: 0, entryVisits: 0 } },
+      { ...data.gate, hasCredentials: false, isPaired: false, devicePairedAt: null, _count: { guards: 0, entryVisits: 0 } },
     ]);
     setName("");
     setDesc("");
@@ -482,13 +483,15 @@ export default function GatesClient({
                       </span>
                       <span
                         className="inline-flex items-center gap-1 text-xs"
-                        title={g.isPaired ? "Device paired" : "Not paired"}
+                        title={g.isPaired && g.devicePairedAt ? `Paired on ${new Date(g.devicePairedAt).toLocaleString('en-GB')}` : "No device paired"}
                       >
                         <span
-                          className="w-2 h-2 rounded-full"
+                          className="w-2 h-2 rounded-full shrink-0"
                           style={{ background: g.isPaired ? "oklch(0.52 0.15 145)" : "#d1d5db" }}
                         />
-                        Paired
+                        {g.isPaired && g.devicePairedAt
+                          ? `Paired ${new Date(g.devicePairedAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}`
+                          : "Not paired"}
                       </span>
                     </div>
                   </td>

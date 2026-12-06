@@ -16,15 +16,17 @@ export default async function AdminGates() {
       active: true,
       username: true,
       deviceToken: true,
+      devicePairedAt: true,
       _count: { select: { guards: true, entryVisits: true } },
     },
     orderBy: { name: 'asc' },
   });
-  const gates = rawGates.map(({ username, deviceToken, description, ...rest }) => ({
+  const gates = rawGates.map(({ username, deviceToken, devicePairedAt, description, ...rest }) => ({
     ...rest,
     description: description ?? undefined,
     hasCredentials: !!username,
     isPaired: !!deviceToken,
+    devicePairedAt: devicePairedAt?.toISOString() ?? null,
   }));
   return (
     <AppShell user={u} title="Gate Management">

@@ -29,10 +29,10 @@ export async function GET(
     sameSite: 'lax',
   });
 
-  // Clear setup token
+  // Clear setup token and record pairing timestamp
   await prisma.gate.update({
     where: { id: gate.id },
-    data: { setupToken: null, setupTokenExpiry: null },
+    data: { setupToken: null, setupTokenExpiry: null, devicePairedAt: new Date() },
   });
 
   return response;
