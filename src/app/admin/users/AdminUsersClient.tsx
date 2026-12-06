@@ -17,7 +17,15 @@ import {
   UserCog,
   RotateCcw,
   Search,
+  MoreHorizontal,
 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
 
 type UserRow = {
   id: string;
@@ -831,35 +839,47 @@ export default function AdminUsersClient({
                         )}
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
-                        <div className="flex gap-2">
-                          <Button
-                            variant={u.active ? "destructive" : "success"}
-                            size="xs"
-                            onClick={() =>
-                              setConfirm({
-                                userId: u.id,
-                                action: u.active ? "deactivate" : "activate",
-                                name: u.fullName,
-                              })
-                            }
-                          >
-                            <UserCog size={12} />{" "}
-                            {u.active ? "Deactivate" : "Activate"}
-                          </Button>
-                          <Button
-                            variant="outline"
-                            size="xs"
-                            onClick={() =>
-                              setConfirm({
-                                userId: u.id,
-                                action: "reset-password",
-                                name: u.fullName,
-                              })
-                            }
-                          >
-                            <RotateCcw size={12} /> Reset pwd
-                          </Button>
-                        </div>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="outline" size="xs">
+                              <MoreHorizontal size={14} />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem
+                              onSelect={() =>
+                                setTimeout(
+                                  () =>
+                                    setConfirm({
+                                      userId: u.id,
+                                      action: u.active ? "deactivate" : "activate",
+                                      name: u.fullName,
+                                    }),
+                                  0
+                                )
+                              }
+                            >
+                              <UserCog size={13} />
+                              {u.active ? "Deactivate" : "Activate"}
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              onSelect={() =>
+                                setTimeout(
+                                  () =>
+                                    setConfirm({
+                                      userId: u.id,
+                                      action: "reset-password",
+                                      name: u.fullName,
+                                    }),
+                                  0
+                                )
+                              }
+                            >
+                              <RotateCcw size={13} /> Reset password
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </td>
                     </tr>
                   ))}

@@ -10,7 +10,15 @@ import {
   Pencil,
   RefreshCw,
   Loader2,
+  MoreHorizontal,
 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -488,48 +496,40 @@ export default function HouseholdClient({
                         </div>
                       )}
 
-                      <div className="flex gap-2 flex-wrap mt-2">
-                        {/* Reset / show credentials , only before first login */}
-                        {m.user.mustChangePassword && (
-                          <Button
-                            size="xs"
-                            variant="outline"
-                            disabled={anyBusy}
-                            onClick={() => resetCredentials(m)}
-                          >
-                            {resetting ? (
-                              <Loader2 size={12} className="animate-spin" />
-                            ) : (
-                              <RefreshCw size={12} />
+                      <div className="mt-2">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="outline" size="xs" disabled={anyBusy}>
+                              {anyBusy ? (
+                                <Loader2 size={12} className="animate-spin" />
+                              ) : (
+                                <MoreHorizontal size={14} />
+                              )}
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem
+                              onSelect={() => setTimeout(() => openEdit(m), 0)}
+                            >
+                              <Pencil size={13} /> Edit
+                            </DropdownMenuItem>
+                            {m.user.mustChangePassword && (
+                              <DropdownMenuItem
+                                onSelect={() => setTimeout(() => resetCredentials(m), 0)}
+                              >
+                                <RefreshCw size={13} /> Reset credentials
+                              </DropdownMenuItem>
                             )}
-                            {resetting ? "Generating…" : "Reset credentials"}
-                          </Button>
-                        )}
-
-                        {/* Edit details */}
-                        <Button
-                          size="xs"
-                          variant="outline"
-                          disabled={anyBusy}
-                          onClick={() => openEdit(m)}
-                        >
-                          <Pencil size={12} /> Edit
-                        </Button>
-
-                        {/* Activate / deactivate */}
-                        <Button
-                          variant={m.user.active ? "destructive" : "success"}
-                          size="xs"
-                          disabled={anyBusy}
-                          onClick={() => toggleActive(m)}
-                        >
-                          <UserCog size={12} />
-                          {toggling
-                            ? "…"
-                            : m.user.active
-                            ? "Deactivate"
-                            : "Activate"}
-                        </Button>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              destructive={m.user.active}
+                              onSelect={() => setTimeout(() => toggleActive(m), 0)}
+                            >
+                              <UserCog size={13} />
+                              {m.user.active ? "Deactivate" : "Activate"}
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </div>
                     </div>
                   </div>

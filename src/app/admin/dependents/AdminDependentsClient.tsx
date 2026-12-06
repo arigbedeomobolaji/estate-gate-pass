@@ -8,7 +8,15 @@ import {
   AlertCircle,
   Clock,
   RefreshCw,
+  MoreHorizontal,
 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -334,44 +342,53 @@ export default function AdminDependentsClient({
                       </div>
                     </div>
 
-                    <div className="flex gap-2 flex-wrap">
-                      {dep.status === "PENDING" && (
-                        <Button
-                          size="sm"
-                          variant="navy"
-                          onClick={() => {
-                            setApproveTarget(dep);
-                            setStartDate(today());
-                            setEndDate("");
-                          }}
-                        >
-                          <CheckCircle size={13} /> Approve
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="outline" size="sm">
+                          <MoreHorizontal size={14} />
                         </Button>
-                      )}
-                      {(dep.status === "ACTIVE" ||
-                        dep.status === "EXPIRED") && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => {
-                            setRenewTarget(dep);
-                            setRenewEndDate("");
-                          }}
-                        >
-                          <RefreshCw size={13} /> Renew
-                        </Button>
-                      )}
-                      {(dep.status === "ACTIVE" ||
-                        dep.status === "PENDING") && (
-                        <Button
-                          size="sm"
-                          variant="destructive"
-                          onClick={() => setRevokeTarget(dep)}
-                        >
-                          <XCircle size={13} /> Revoke
-                        </Button>
-                      )}
-                    </div>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        {dep.status === "PENDING" && (
+                          <DropdownMenuItem
+                            onSelect={() =>
+                              setTimeout(() => {
+                                setApproveTarget(dep);
+                                setStartDate(today());
+                                setEndDate("");
+                              }, 0)
+                            }
+                          >
+                            <CheckCircle size={13} /> Approve
+                          </DropdownMenuItem>
+                        )}
+                        {(dep.status === "ACTIVE" || dep.status === "EXPIRED") && (
+                          <DropdownMenuItem
+                            onSelect={() =>
+                              setTimeout(() => {
+                                setRenewTarget(dep);
+                                setRenewEndDate("");
+                              }, 0)
+                            }
+                          >
+                            <RefreshCw size={13} /> Renew
+                          </DropdownMenuItem>
+                        )}
+                        {(dep.status === "ACTIVE" || dep.status === "PENDING") && (
+                          <>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              destructive
+                              onSelect={() =>
+                                setTimeout(() => setRevokeTarget(dep), 0)
+                              }
+                            >
+                              <XCircle size={13} /> Revoke
+                            </DropdownMenuItem>
+                          </>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
                 </div>
               </CardContent>

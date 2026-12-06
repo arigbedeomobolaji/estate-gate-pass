@@ -1,10 +1,16 @@
 "use client";
 import { useState } from "react";
-import { User, Clock, CheckCircle, XCircle, AlertCircle, Share2, ImageDown, Loader2 } from "lucide-react";
+import { User, Clock, CheckCircle, XCircle, AlertCircle, Share2, ImageDown, Loader2, MoreHorizontal } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import Link from "next/link";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "@/components/ui/dropdown-menu";
 
 type Entry = { entryAt: string; exitAt: string | null };
 type Dep = {
@@ -280,33 +286,32 @@ export default function DependentsClient({
                   )}
 
                   {dep.status === "ACTIVE" && (
-                    <div className="flex gap-2 flex-wrap mt-3">
-                      <Button
-                        size="sm"
-                        variant="navy"
-                        disabled={busyId === dep.id}
-                        onClick={() => sharePass(dep)}
-                      >
-                        {busyId === dep.id ? (
-                          <Loader2 size={13} className="animate-spin" />
-                        ) : (
-                          <Share2 size={13} />
-                        )}
-                        {busyId === dep.id ? "Preparing…" : "Share Pass"}
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={busyId === dep.id}
-                        onClick={() => downloadPass(dep)}
-                      >
-                        {busyId === dep.id ? (
-                          <Loader2 size={13} className="animate-spin" />
-                        ) : (
-                          <ImageDown size={13} />
-                        )}
-                        {busyId === dep.id ? "Generating…" : "Download Pass"}
-                      </Button>
+                    <div className="mt-3" onClick={(e) => e.preventDefault()}>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="outline" size="sm" disabled={busyId === dep.id}>
+                            {busyId === dep.id ? (
+                              <Loader2 size={13} className="animate-spin" />
+                            ) : (
+                              <MoreHorizontal size={14} />
+                            )}
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start">
+                          <DropdownMenuItem
+                            disabled={busyId === dep.id}
+                            onSelect={() => setTimeout(() => sharePass(dep), 0)}
+                          >
+                            <Share2 size={13} /> Share Pass
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            disabled={busyId === dep.id}
+                            onSelect={() => setTimeout(() => downloadPass(dep), 0)}
+                          >
+                            <ImageDown size={13} /> Download Pass
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </div>
                   )}
                 </div>
