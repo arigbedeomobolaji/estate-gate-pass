@@ -549,29 +549,29 @@ export default function GatesClient({
                           <DropdownMenuItem onSelect={() => setEditing({ id: g.id, name: g.name, description: g.description || "" })}>
                             <Pencil size={13} /> Edit name
                           </DropdownMenuItem>
-                          <DropdownMenuItem onSelect={(e) => { e.preventDefault(); setCredTarget(g); setCredForm({ username: "", password: "" }); }}>
+                          <DropdownMenuItem onSelect={() => setTimeout(() => { setCredTarget(g); setCredForm({ username: "", password: "" }); }, 0)}>
                             <KeyRound size={13} /> Set credentials
                           </DropdownMenuItem>
                           <DropdownMenuItem
-                            onSelect={(e) => { e.preventDefault(); if (!g.isPaired) generatePairLink(g); }}
+                            onSelect={() => { if (!g.isPaired) setTimeout(() => generatePairLink(g), 0); }}
                             disabled={g.isPaired}
                           >
                             <Smartphone size={13} /> {g.isPaired ? "Device paired" : "Pair device"}
                           </DropdownMenuItem>
                           {g.isPaired && (
                             <DropdownMenuItem
-                              onSelect={(e) => { e.preventDefault(); setResetConfirm(g); }}
+                              onSelect={() => setTimeout(() => setResetConfirm(g), 0)}
                               destructive
                             >
                               <Unlink size={13} /> Reset pairing
                             </DropdownMenuItem>
                           )}
                           <DropdownMenuSeparator />
-                          <DropdownMenuItem onSelect={(e) => { e.preventDefault(); setToggleConfirm(g); }} destructive={g.active}>
+                          <DropdownMenuItem onSelect={() => setTimeout(() => setToggleConfirm(g), 0)} destructive={g.active}>
                             {g.active ? "Deactivate" : "Activate"}
                           </DropdownMenuItem>
                           {g._count.entryVisits === 0 && g._count.guards === 0 && (
-                            <DropdownMenuItem destructive onSelect={(e) => { e.preventDefault(); setDeleteConfirm(g); }}>
+                            <DropdownMenuItem destructive onSelect={() => setTimeout(() => setDeleteConfirm(g), 0)}>
                               <Trash2 size={13} /> Delete gate
                             </DropdownMenuItem>
                           )}
