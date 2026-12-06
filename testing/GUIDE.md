@@ -1,23 +1,23 @@
-# NAF Base Access Control v1 — UAT Testing Guide
+# NAF Base Access Control v1: UAT Testing Guide
 **App URL:** https://estate-access-v1-1.vercel.app  
 **Date of delivery:** 2026-12-06  
 **Tester:** Use a laptop + a phone side by side where possible (simulate gate device on phone, resident on laptop)
 
 ---
 
-## Seed Accounts — Ready to Use
+## Seed Accounts: Ready to Use
 All passwords are `ChangeMe123!`
 
 | Role | Email | Service Number | House / Gate |
 |------|-------|---------------|--------------|
-| Admin | admin@example.com | NAF/ADMIN1 | — |
+| Admin | admin@example.com | NAF/ADMIN1 | N/A |
 | Resident (Personnel) | resident@example.com | NAF/12345 | Block B, Flat 12 |
 | Resident (Personnel) | adeola@example.com | NAF/23456 | Block C, Flat 18 |
 | Resident (Civilian) | fatima@example.com | *(email only)* | Block A, Flat 06 |
 
 > Gates are accessed via gate credentials (not individual guard accounts). Set credentials and pair devices via **Admin → Gates** (see Section 1.6b).
 
-**Gate login credentials** (set by admin — see Section 1.6b):
+**Gate login credentials** (set by admin; see Section 1.6b):
 
 | Gate | Username | Password |
 |------|----------|----------|
@@ -29,7 +29,7 @@ All passwords are `ChangeMe123!`
 
 ---
 
-## SECTION 1 — Admin: Account Management
+## SECTION 1: Account Management
 
 ### 1.1 Create a single PERSONNEL account
 1. Log in as **admin@example.com**
@@ -43,7 +43,7 @@ All passwords are `ChangeMe123!`
    - House number: `Block G, Flat 01`
    - Phone: `08099990001`
 4. Click **Create account**
-5. ✅ Green credentials banner appears with a temp password — **copy it**
+5. ✅ Green credentials banner appears with a temp password; **copy it**
 6. Open a new Incognito tab → go to the app → log in as `bello.musa@naftest.com` with that temp password
 7. ✅ Redirected to `/change-password` (forced change screen, NOT the dashboard)
 8. Set a new password (e.g. `Test1234!`) → submit
@@ -70,7 +70,7 @@ All passwords are `ChangeMe123!`
 ### 1.3 Bulk import (2 Personnel + 1 Civilian)
 1. Admin → **Users & Accounts → Bulk Import**
 2. Click **⬇ Download CSV Template** → file downloads as `bulk-import-template.csv`
-3. Open it in Excel or Google Sheets — confirm headers are correct:
+3. Open it in Excel or Google Sheets; confirm headers are correct:
    `fullName, email, houseNumber, phone, userType, serviceNumber`
 4. Close that file. Now upload the ready-made test file:
    - Use the file at `testing/data/bulk-import-sample.csv` (or drag it in)
@@ -87,7 +87,7 @@ All passwords are `ChangeMe123!`
 3. ✅ Status changes to "Inactive"
 4. Try logging in as Grace in Incognito → ✅ login rejected
 5. Back in admin → click **…** → **Activate** → confirm
-6. ✅ Status returns to "Active" — Grace can log in again
+6. ✅ Status returns to "Active" so Grace can log in again
 
 ---
 
@@ -114,7 +114,7 @@ All passwords are `ChangeMe123!`
 ### 1.6b Set gate credentials and pair a device
 This section tests the per-gate login system. Each physical gate tablet has its own shared credentials bound to that specific device.
 
-**Step A — Set credentials**
+**Step A: Set credentials**
 1. Admin → **Gates**
 2. Find **Main Base Gate** in the list → click **…** → **Set credentials**
 3. Enter:
@@ -123,39 +123,39 @@ This section tests the per-gate login system. Each physical gate tablet has its 
 4. Use the **eye icon** to toggle the password field visibility → confirm it shows/hides
 5. Click **Save** → ✅ "Credentials saved" toast appears
 
-**Step B — Pair the device (URL method)**
+**Step B: Pair the device (URL method)**
 1. Still on the Gates page → click **…** → **Pair device** next to Main Base Gate
 2. ✅ Dialog opens with both a **setup URL** and a **QR code** for pairing
 3. Copy the URL → open it in a **new browser tab** (this simulates opening it on the gate tablet)
-4. ✅ Green success page: "Device paired successfully — this device is now registered for Main Base Gate"
+4. ✅ Green success page: "Device paired successfully. This device is now registered for Main Base Gate"
 5. ✅ Table row now shows a **green "Paired" badge** and the **date/time** the device was paired
 6. ✅ Hovering over the paired date shows the full timestamp
 
-**Step C — Verify re-pair is blocked**
+**Step C: Verify re-pair is blocked**
 1. Back on the Gates page → click **…** next to Main Base Gate
-2. ✅ The **Pair device** option is **greyed out / not available** — a device is already paired
+2. ✅ The **Pair device** option is **greyed out / not available** (a device is already paired)
 3. Only **Reset pairing** is available (a separate destructive action)
 
-**Step D — Log in as a gate**
+**Step D: Log in as a gate**
 1. In the same browser tab where you just paired the device (Step B), navigate to `/login`
 2. Enter username: `main-gate` and password: `GatePass1!`
 3. Click **Sign in**
-4. ✅ Taken directly to the guard scanner screen (no sidebar — gate layout)
+4. ✅ Taken directly to the guard scanner screen (no sidebar (gate layout))
 5. ✅ Top bar shows the gate name: **Main Base Gate**
 6. ✅ QR scanner and permit search box are both visible
 
-**Step E — Verify device binding (security check)**
+**Step E: Verify device binding (security check)**
 1. Open an **Incognito window** (a device that was never paired)
 2. Try logging in with `main-gate` / `GatePass1!`
 3. ✅ Login fails with: "This device is not registered for this gate. Please open the setup link on the gate tablet."
 4. ✅ The gate session cannot be used from an unpaired device
 
-**Step F — Reset pairing**
+**Step F: Reset pairing**
 1. Admin → **Gates** → click **…** next to Main Base Gate → **Reset pairing**
 2. ✅ Confirmation dialog: "Reset device pairing for Main Base Gate?"
 3. Confirm → ✅ Paired badge disappears; date column is blank
 4. ✅ "Pair device" option is available again
-5. The gate credentials (username/password) are **not** affected — only the device binding is removed
+5. The gate credentials (username/password) are **not** affected; only the device binding is removed
 6. Try logging in as `main-gate` on the previously-paired device → ✅ login rejected ("device not registered")
 
 ---
@@ -212,11 +212,11 @@ Each gate has a full activity log showing every entry, exit, and denial in chron
 2. For a **PENDING** dependent: click **…** → ✅ shows **Approve** option
 3. For an **ACTIVE** dependent: click **…** → ✅ shows **Renew** and **Revoke** options
 4. For an **EXPIRED** dependent: click **…** → ✅ shows **Renew** option only
-5. For a **REVOKED** dependent: ✅ no **…** menu shown at all — there are no actions available
+5. For a **REVOKED** dependent: ✅ no **…** menu shown at all; there are no actions available
 
 ---
 
-## SECTION 2 — Resident: Permit Management
+## SECTION 2: Permit Management
 
 ### 2.1 Create a simple visitor permit
 1. Log in as **resident@example.com** (use updated password from 1.5 or reset again)
@@ -233,7 +233,7 @@ Each gate has a full activity log showing every entry, exit, and denial in chron
 6. ✅ Permit number shows in format `EST-YYYYMMDD-XXXXXX`
 7. ✅ QR code is visible on the page
 8. ✅ Status badge shows **APPROVED**
-9. **Copy the permit number** — you'll need it in Section 3
+9. **Copy the permit number** to use in Section 3
 
 ---
 
@@ -255,7 +255,7 @@ Each gate has a full activity log showing every entry, exit, and denial in chron
 1. New Permit → fill required fields
 2. Set arrival: `17:00`, departure: `09:00` (departure before arrival)
 3. Submit
-4. ✅ Error: "Start time must be before end time" — form does NOT submit
+4. ✅ Error: "Start time must be before end time"; the form does NOT submit
 
 ---
 
@@ -271,7 +271,7 @@ Each gate has a full activity log showing every entry, exit, and denial in chron
 1. Admin must have changed max free days to `5` (from step 1.10)
 2. New Permit → tick **Multi-day permit**
 3. Set start date: today, end date: 10 days from now
-4. ✅ Amber warning appears: "Extended permit — charge applies"
+4. ✅ Amber warning appears: "Extended permit: charge applies"
 5. ✅ Submit button is DISABLED until acknowledgement is ticked
 6. Tick the acknowledgement checkbox → ✅ button becomes enabled
 7. Submit → permit created successfully
@@ -287,9 +287,9 @@ Each gate has a full activity log showing every entry, exit, and denial in chron
 
 ---
 
-## SECTION 3 — Gate: Permit Verification & Entry
+## SECTION 3: Permit Verification and Entry
 
-> The scanner screen is accessed **only via gate credentials** on a paired device (Section 1.6b). There are no individual guard accounts — the gate itself is the authenticated actor.
+> The scanner screen is accessed **only via gate credentials** on a paired device (Section 1.6b). There are no individual guard accounts; the gate itself is the authenticated actor.
 
 ### 3.1 Verify a valid permit by number
 1. Log in using gate credentials on the paired device (from Section 1.6b)
@@ -306,7 +306,7 @@ Each gate has a full activity log showing every entry, exit, and denial in chron
 2. ✅ "Entry granted" confirmation appears
 3. Verify the same permit number again
 4. ✅ Shows ALREADY USED or INSIDE badge
-5. ✅ Grant Entry button is gone — cannot grant twice
+5. ✅ Grant Entry button is gone (cannot grant twice) grant twice
 
 ---
 
@@ -349,7 +349,7 @@ Each gate has a full activity log showing every entry, exit, and denial in chron
 2. ✅ "Currently inside" counter visible
 3. ✅ "Expected today" counter visible
 4. ✅ "Entries today" counter visible
-5. After granting entry in 3.2, revisit dashboard — entries count should have incremented
+5. After granting entry in 3.2, revisit dashboard; the entries count should have incremented
 
 ---
 
@@ -360,7 +360,7 @@ Each gate has a full activity log showing every entry, exit, and denial in chron
 
 ---
 
-## SECTION 4 — Dependent Pass System (Base Residents)
+## SECTION 4: Dependent Pass System
 
 ### 4.1 Resident registers a dependent
 1. Log in as **resident@example.com**
@@ -401,7 +401,7 @@ Each gate has a full activity log showing every entry, exit, and denial in chron
 2. Click **Record Exit**
 3. ✅ Exit recorded
 4. Card goes back to showing last entry date (not "currently inside")
-5. **Log Entry** button is available again (re-entry allowed — unlike visitor permits)
+5. **Log Entry** button is available again (re-entry allowed, unlike visitor permits)
 
 ---
 
@@ -409,7 +409,7 @@ Each gate has a full activity log showing every entry, exit, and denial in chron
 1. Admin → Dependent Passes → find Hauwa Ibrahim
 2. Click **…** → **Revoke** → confirm
 3. ✅ Status changes to REVOKED
-4. ✅ The **…** menu disappears — no actions available on a revoked pass
+4. ✅ The **…** menu disappears; no actions available on a revoked pass
 5. Guard searches for Hauwa → result shows REVOKED badge → no Log Entry button
 
 ---
@@ -428,11 +428,11 @@ Every day at **23:59**, the system automatically sets any dependent pass whose e
 
 To verify the logic works (without waiting for midnight):
 1. Admin → Dependent Passes → find an ACTIVE pass
-2. Note the end date — if it has already passed, the pass will be marked EXPIRED automatically at 23:59
+2. Note the end date; if it has already passed, the pass will be marked EXPIRED automatically at 23:59
 3. ✅ The next morning, check Admin → Dependent Passes → that pass now shows **EXPIRED** status
 4. ✅ Admin can then click **…** → **Renew** to issue a new validity period
 
-> **For immediate testing:** Set a dependent's end date to yesterday (edit in DB or via admin approve/renew with a past date to simulate), then trigger `GET /api/cron/expire-dependents` with the CRON_SECRET header — it will flip the status immediately.
+> **For immediate testing:** Set a dependent's end date to yesterday (edit in DB or via admin approve/renew with a past date to simulate), then trigger `GET /api/cron/expire-dependents` with the CRON_SECRET header; it will flip the status immediately.
 
 ---
 
@@ -444,7 +444,7 @@ To verify the logic works (without waiting for midnight):
 
 ---
 
-## SECTION 5 — Household Member (Spouse invites her own visitors)
+## SECTION 5: Household Member
 
 ### 5.1 Resident creates a household account for spouse
 1. Log in as **adeola@example.com** (Adeola Johnson, Block C Flat 18)
@@ -455,7 +455,7 @@ To verify the logic works (without waiting for midnight):
    - Phone: `08066660001`
    - Relationship: `Spouse`
 4. Click **Create account**
-5. ✅ Green credentials banner shows Funmi's email + temp password — **note them down**
+5. ✅ Green credentials banner shows Funmi's email + temp password. Note them down**
 6. ✅ Note confirms house number is **Block C, Flat 18** (same as Adeola's)
 
 ---
@@ -463,14 +463,14 @@ To verify the logic works (without waiting for midnight):
 ### 5.2 Spouse logs in and creates her own permit
 1. Open Incognito → log in as `funmi.johnson@naftest.com` with temp password
 2. ✅ Forced password change screen → set new password
-3. ✅ Resident dashboard loads — house number shows Block C, Flat 18
+3. ✅ Resident dashboard loads. House number shows Block C, Flat 18
 4. Create a new permit:
    - Visitor name: `Pastor James Adeyemi`
    - Phone: `08044440001`
    - Purpose: `Church fellowship`
    - Date: today, times 14:00–18:00
 5. ✅ Permit created with Funmi's name and Block C, Flat 18 as the resident
-6. Guard verifies it → ✅ VALID — shows "Resident: Funmi Johnson, Block C, Flat 18"
+6. Guard verifies it → ✅ VALID; shows "Resident: Funmi Johnson, Block C, Flat 18"
 
 ---
 
@@ -491,7 +491,7 @@ To verify the logic works (without waiting for midnight):
 
 ---
 
-## SECTION 6 — Offline & PWA (quick checks)
+## SECTION 6: Offline and PWA
 
 ### 6.1 Manifest and service worker
 1. Open the app in Chrome → DevTools (F12)
@@ -508,7 +508,7 @@ To verify the logic works (without waiting for midnight):
 
 ### 6.3 Offline banner (no false positive on mobile)
 1. Log in as a resident on a **mobile phone with active internet**
-2. ✅ No offline banner should appear — the banner must NOT fire on a connected device
+2. ✅ No offline banner should appear
 3. Put the phone in Airplane Mode
 4. ✅ Amber "You are offline" banner appears
 5. Turn Airplane Mode off → ✅ banner disappears
@@ -517,7 +517,7 @@ To verify the logic works (without waiting for midnight):
 
 ---
 
-## SECTION 7 — Notifications
+## SECTION 7: Notifications
 
 ### 7.1 In-app notification on visitor entry
 1. Log in as **resident@example.com** (keep tab open)
@@ -559,9 +559,9 @@ Run through each of these in the final 15 minutes before handover:
 
 | Issue | Fix |
 |-------|-----|
-| Login rejected with correct credentials | Account may be deactivated — check admin Users list |
+| Login rejected with correct credentials | Account may be deactivated; check the admin Users list |
 | "Start time must be before end time" error | Swap the arrival/departure times |
-| Photo not uploading | Check internet connection — Cloudinary upload requires network |
+| Photo not uploading | Check internet connection; Cloudinary upload requires network |
 | QR code not visible | Try hard refresh; it renders client-side |
 | Clearance list shows no results | Dependent pass status must be ACTIVE (admin must approve first) |
 | Household member can't log in | Check if deactivated in My Household page |
@@ -569,6 +569,6 @@ Run through each of these in the final 15 minutes before handover:
 | Gate login rejected: "device not registered" | The gate credentials have not been paired on this device. Admin must generate a setup URL and open it on this specific tablet first. |
 | Gate setup URL shows "token expired or invalid" | Setup links expire after 2 hours. Admin must click "Pair device" again to generate a fresh link. |
 | "Pair device" option is greyed out / missing | A device is already paired. Use "Reset pairing" first to unpair the existing device. |
-| Gate login rejected after reset pairing | Expected — the previously paired device is deregistered. Open the new setup URL on the new device. |
+| Gate login rejected after reset pairing | Expected. The previously paired device is deregistered. Open the new setup URL on the new device. |
 | Dependent still shows ACTIVE after end date passes | The nightly cron runs at 23:59. If testing during the day, trigger the cron manually with the CRON_SECRET or wait until after midnight. |
 | Scan shows only "!" with no permit details | Ensure the gate is logged in on a paired device. If testing from a plain browser session, log out and log back in via gate credentials on the paired device. |

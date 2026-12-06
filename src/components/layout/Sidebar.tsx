@@ -1,10 +1,10 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Shield, Home, FileText, Plus, ScanLine, Users, DoorOpen, ClipboardList, Settings, SlidersHorizontal, LogOut, X, UserCheck, UsersRound } from 'lucide-react';
+import { Shield, Home, FileText, Plus, ScanLine, Users, DoorOpen, ClipboardList, Settings, SlidersHorizontal, LogOut, X, UserCheck, UsersRound, BookOpen } from 'lucide-react';
 import type { User } from '@/lib/types';
 
-type NavItem = { href: string; label: string; icon: React.ReactNode };
+type NavItem = { href: string; label: string; icon: React.ReactNode; external?: boolean };
 
 function getNavItems(role: string): { section: string; items: NavItem[] }[] {
   if (role === 'RESIDENT') return [{
@@ -34,6 +34,7 @@ function getNavItems(role: string): { section: string; items: NavItem[] }[] {
       { href: '/admin/audit', label: 'Audit Log', icon: <ClipboardList size={16} /> },
       { href: '/admin/rules', label: 'Permit Rules', icon: <Settings size={16} /> },
       { href: '/admin/settings', label: 'System Settings', icon: <SlidersHorizontal size={16} /> },
+      { href: '/api/admin/guide', label: 'Documentation', icon: <BookOpen size={16} />, external: true },
     ],
   }];
 }
@@ -80,6 +81,22 @@ function SidebarContent({ user, onClose }: { user: User; onClose?: () => void })
               {group.items.map(item => {
                 const exact = item.href === '/admin' || item.href === '/resident' || item.href === '/guard';
                 const active = exact ? pathname === item.href : pathname.startsWith(item.href);
+                if (item.external) {
+                  return (
+                    <a
+                      key={item.href}
+                      href={item.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={onClose}
+                      className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-150"
+                      style={{ color: 'oklch(1 0 0 / 0.6)' }}
+                    >
+                      {item.icon}
+                      {item.label}
+                    </a>
+                  );
+                }
                 return (
                   <Link
                     key={item.href}
