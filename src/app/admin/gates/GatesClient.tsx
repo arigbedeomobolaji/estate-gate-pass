@@ -14,7 +14,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { Plus, Pencil, Check, X, DoorOpen, KeyRound, Smartphone } from "lucide-react";
+import { Plus, Pencil, Check, X, DoorOpen, KeyRound, Smartphone, Trash2 } from "lucide-react";
 
 type GateRow = {
   id: string;
@@ -53,6 +53,10 @@ export default function GatesClient({
   const [pairTarget, setPairTarget] = useState<GateRow | null>(null);
   const [pairUrl, setPairUrl] = useState<string | null>(null);
   const [pairBusy, setPairBusy] = useState(false);
+
+  // Delete
+  const [deleteConfirm, setDeleteConfirm] = useState<GateRow | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
@@ -134,6 +138,22 @@ export default function GatesClient({
     setCredForm({ username: "", password: "" });
   }
 
+  async function deleteGate() {
+    if (!deleteConfirm) return;
+    setDeleteBusy(true);
+    const res = await fetch(`/api/admin/gates/${deleteConfirm.id}`, { method: "DELETE" });
+    const data = await res.json();
+    setDeleteBusy(false);
+    if (!res.ok) {
+      toast.error(data.error || "Delete failed");
+      setDeleteConfirm(null);
+      return;
+    }
+    setGates((prev) => prev.filter((g) => g.id !== deleteConfirm.id));
+    toast.success(`Gate "${deleteConfirm.name}" deleted`);
+    setDeleteConfirm(null);
+  }
+
   async function generatePairLink(gate: GateRow) {
     setPairTarget(gate);
     setPairUrl(null);
@@ -156,6 +176,16 @@ export default function GatesClient({
 
   return (
     <div className="max-w-4xl flex flex-col gap-5">
+      <ConfirmDialog
+        open={!!deleteConfirm}
+        title="Delete Gate?"
+        description={`"${deleteConfirm?.name}" will be permanently removed. This cannot be undone.`}
+        confirmLabel="Delete"
+        destructive
+        loading={deleteBusy}
+        onConfirm={deleteGate}
+        onCancel={() => setDeleteConfirm(null)}
+      />
       <ConfirmDialog
         open={!!toggleConfirm}
         title={toggleConfirm?.active ? "Deactivate Gate?" : "Activate Gate?"}
@@ -487,6 +517,16 @@ export default function GatesClient({
                           >
                             {g.active ? "Deactivate" : "Activate"}
                           </Button>
+                          {g._count.entryVisits === 0 && g._count.guards === 0 && (
+                            <Button
+                              size="xs"
+                              variant="destructive"
+                              onClick={() => setDeleteConfirm(g)}
+                              title="Delete gate (only available if no entries recorded)"
+                            >
+                              <Trash2 size={12} /> Delete
+                            </Button>
+                          )}
                         </>
                       )}
                     </div>

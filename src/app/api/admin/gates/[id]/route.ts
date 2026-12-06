@@ -25,3 +25,23 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     return NextResponse.json({ error: e instanceof Error ? e.message : 'Unable to update gate' }, { status: 400 });
   }
 }
+
+export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const u = await getSession();
+  if (!u || u.role !== 'ADMIN') return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  const { id } = await params;
+  const { prisma } = await import('@/lib/prisma');
+  const gate = await prisma.gate.findUnique({
+    where: { id },
+    include: { _count: { select: { entryVisits: true, dependentEntries: true } } },
+  });
+  if (!gate) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+  if (gate._count.entryVisits > 0 || gate._count.dependentEntries > 0) {
+    return NextResponse.json(
+      { error: 'Cannot delete a gate that has recorded entries. Deactivate it instead.' },
+      { status: 409 }
+    );
+  }
+  await prisma.gate.delete({ where: { id } });
+  return NextResponse.json({ ok: true });
+}
