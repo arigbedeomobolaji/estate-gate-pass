@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import QRCode from "qrcode";
 import { toast } from "sonner";
 import Badge from "@/components/ui/Badge";
 import { Button } from "@/components/ui/button";
@@ -52,7 +53,16 @@ export default function GatesClient({
   // Pair device dialog
   const [pairTarget, setPairTarget] = useState<GateRow | null>(null);
   const [pairUrl, setPairUrl] = useState<string | null>(null);
+  const [pairQr, setPairQr] = useState<string | null>(null);
   const [pairBusy, setPairBusy] = useState(false);
+
+  useEffect(() => {
+    if (!pairUrl) { setPairQr(null); return; }
+    const full = typeof window !== "undefined" ? `${window.location.origin}${pairUrl}` : pairUrl;
+    QRCode.toDataURL(full, { margin: 1, width: 240, color: { dark: "#1e3659", light: "#ffffff" } })
+      .then(setPairQr)
+      .catch(() => setPairQr(null));
+  }, [pairUrl]);
 
   // Delete
   const [deleteConfirm, setDeleteConfirm] = useState<GateRow | null>(null);
@@ -244,7 +254,7 @@ export default function GatesClient({
       </Dialog>
 
       {/* Pair Device Dialog */}
-      <Dialog open={!!pairTarget} onOpenChange={(open) => { if (!open) { setPairTarget(null); setPairUrl(null); } }}>
+      <Dialog open={!!pairTarget} onOpenChange={(open) => { if (!open) { setPairTarget(null); setPairUrl(null); setPairQr(null); } }}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Pair Device — {pairTarget?.name}</DialogTitle>
@@ -256,30 +266,49 @@ export default function GatesClient({
               </p>
             )}
             {pairUrl && (
-              <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-4">
                 <p className="text-sm" style={{ color: "var(--muted-foreground)" }}>
-                  Open this link on the gate tablet to register it. The link expires in 2 hours.
+                  Scan the QR code on the gate tablet, or copy the link and open it there. Expires in 2 hours.
                 </p>
-                <div
-                  className="rounded-xl px-4 py-3 font-mono text-sm break-all"
-                  style={{ background: "var(--muted)", border: "1px solid var(--border)" }}
-                >
-                  {typeof window !== "undefined" ? `${window.location.origin}${pairUrl}` : pairUrl}
+
+                {/* QR code */}
+                {pairQr && (
+                  <div className="flex justify-center">
+                    <div
+                      className="rounded-2xl p-4 flex flex-col items-center gap-2"
+                      style={{ background: "#f8fafc", border: "1px solid var(--border)" }}
+                    >
+                      <img src={pairQr} width={200} height={200} alt="Pairing QR code" style={{ borderRadius: 8 }} />
+                      <p className="text-xs font-medium" style={{ color: "var(--muted-foreground)" }}>
+                        Scan with gate tablet camera
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {/* URL + copy */}
+                <div className="flex flex-col gap-2">
+                  <div
+                    className="rounded-xl px-4 py-3 font-mono text-xs break-all"
+                    style={{ background: "var(--muted)", border: "1px solid var(--border)", color: "var(--muted-foreground)" }}
+                  >
+                    {typeof window !== "undefined" ? `${window.location.origin}${pairUrl}` : pairUrl}
+                  </div>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      const full = typeof window !== "undefined" ? `${window.location.origin}${pairUrl}` : pairUrl!;
+                      navigator.clipboard.writeText(full).then(() => toast.success("Link copied"));
+                    }}
+                  >
+                    Copy link
+                  </Button>
                 </div>
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    const full = typeof window !== "undefined" ? `${window.location.origin}${pairUrl}` : pairUrl!;
-                    navigator.clipboard.writeText(full).then(() => toast.success("Link copied"));
-                  }}
-                >
-                  Copy link
-                </Button>
               </div>
             )}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => { setPairTarget(null); setPairUrl(null); }}>
+            <Button variant="outline" onClick={() => { setPairTarget(null); setPairUrl(null); setPairQr(null); }}>
               Close
             </Button>
           </DialogFooter>
