@@ -18,24 +18,19 @@ async function main() {
 
   const gates = await Promise.all([
     prisma.gate.upsert({
-      where: { name: "Main Gate" },
+      where: { name: "Main Base Gate" },
       update: { active: true },
-      create: { name: "Main Gate", description: "Primary visitor entrance" },
+      create: { name: "Main Base Gate", description: "Primary base entrance" },
     }),
     prisma.gate.upsert({
-      where: { name: "Gate 2" },
+      where: { name: "ATC Gate" },
       update: { active: true },
-      create: { name: "Gate 2", description: "Secondary entrance" },
+      create: { name: "ATC Gate", description: "ATC entrance" },
     }),
     prisma.gate.upsert({
-      where: { name: "FPG Gate" },
+      where: { name: "AFIT Back Gate" },
       update: { active: true },
-      create: { name: "FPG Gate", description: "FPG entrance" },
-    }),
-    prisma.gate.upsert({
-      where: { name: "AFIT Gate" },
-      update: { active: true },
-      create: { name: "AFIT Gate", description: "AFIT campus entrance" },
+      create: { name: "AFIT Back Gate", description: "AFIT rear entrance" },
     }),
   ]);
 
