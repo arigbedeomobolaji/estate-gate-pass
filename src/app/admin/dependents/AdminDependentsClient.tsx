@@ -342,7 +342,7 @@ export default function AdminDependentsClient({
                       </div>
                     </div>
 
-                    <DropdownMenu>
+                    {dep.status !== "REVOKED" && <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="outline" size="sm">
                           <MoreHorizontal size={14} />
@@ -388,7 +388,7 @@ export default function AdminDependentsClient({
                           </>
                         )}
                       </DropdownMenuContent>
-                    </DropdownMenu>
+                    </DropdownMenu>}
                   </div>
                 </div>
               </CardContent>
