@@ -122,10 +122,14 @@ export default function GatesClient({
     if (!toggleConfirm) return;
     setToggleBusy(true);
     await patch(toggleConfirm.id, { active: !toggleConfirm.active });
+    // If deactivating, also clear paired state in local UI
+    if (toggleConfirm.active) {
+      setGates((prev) =>
+        prev.map((g) => g.id === toggleConfirm.id ? { ...g, isPaired: false, devicePairedAt: null } : g)
+      );
+    }
     toast.success(
-      `Gate "${toggleConfirm.name}" ${
-        toggleConfirm.active ? "deactivated" : "activated"
-      }`
+      `Gate "${toggleConfirm.name}" ${toggleConfirm.active ? "deactivated" : "activated"}`
     );
     setToggleBusy(false);
     setToggleConfirm(null);
@@ -517,28 +521,28 @@ export default function GatesClient({
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => router.push(`/admin/gates/${g.id}`)}>
+                          <DropdownMenuItem onSelect={() => router.push(`/admin/gates/${g.id}`)}>
                             <ClipboardList size={13} /> Activity log
                           </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => setEditing({ id: g.id, name: g.name, description: g.description || "" })}>
+                          <DropdownMenuItem onSelect={() => setEditing({ id: g.id, name: g.name, description: g.description || "" })}>
                             <Pencil size={13} /> Edit name
                           </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => { setCredTarget(g); setCredForm({ username: "", password: "" }); }}>
+                          <DropdownMenuItem onSelect={(e) => { e.preventDefault(); setCredTarget(g); setCredForm({ username: "", password: "" }); }}>
                             <KeyRound size={13} /> Set credentials
                           </DropdownMenuItem>
                           <DropdownMenuItem
-                            onClick={() => !g.isPaired && generatePairLink(g)}
+                            onSelect={(e) => { e.preventDefault(); if (!g.isPaired) generatePairLink(g); }}
                             disabled={g.isPaired}
-                            title={g.isPaired ? "Device already paired. Deactivate the gate first to re-pair." : ""}
+                            title={g.isPaired ? "Deactivate the gate to unpair and re-pair a new device." : ""}
                           >
                             <Smartphone size={13} /> {g.isPaired ? "Device paired" : "Pair device"}
                           </DropdownMenuItem>
                           <DropdownMenuSeparator />
-                          <DropdownMenuItem onClick={() => setToggleConfirm(g)} destructive={g.active}>
+                          <DropdownMenuItem onSelect={(e) => { e.preventDefault(); setToggleConfirm(g); }} destructive={g.active}>
                             {g.active ? "Deactivate" : "Activate"}
                           </DropdownMenuItem>
                           {g._count.entryVisits === 0 && g._count.guards === 0 && (
-                            <DropdownMenuItem destructive onClick={() => setDeleteConfirm(g)}>
+                            <DropdownMenuItem destructive onSelect={(e) => { e.preventDefault(); setDeleteConfirm(g); }}>
                               <Trash2 size={13} /> Delete gate
                             </DropdownMenuItem>
                           )}
