@@ -16,7 +16,8 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { Plus, Pencil, Check, X, DoorOpen, KeyRound, Smartphone, Trash2, Eye, EyeOff, ClipboardList } from "lucide-react";
+import { Plus, Pencil, Check, X, DoorOpen, KeyRound, Smartphone, Trash2, Eye, EyeOff, ClipboardList, MoreHorizontal } from "lucide-react";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 
 type GateRow = {
   id: string;
@@ -499,91 +500,51 @@ export default function GatesClient({
                     <Badge status={g.active ? "ACTIVE" : "INACTIVE"} />
                   </td>
                   <td className="px-4 py-3 whitespace-nowrap">
-                    <div className="flex gap-2 flex-wrap">
-                      {editing?.id === g.id ? (
-                        <>
-                          <Button
-                            size="xs"
-                            variant="navy"
-                            onClick={() =>
-                              patch(g.id, {
-                                name: editing.name,
-                                description: editing.description,
-                              })
-                            }
-                          >
-                            <Check size={12} /> Save
+                    {editing?.id === g.id ? (
+                      <div className="flex gap-2">
+                        <Button size="xs" variant="navy" onClick={() => patch(g.id, { name: editing.name, description: editing.description })}>
+                          <Check size={12} /> Save
+                        </Button>
+                        <Button size="xs" variant="outline" onClick={() => setEditing(null)}>
+                          <X size={12} /> Cancel
+                        </Button>
+                      </div>
+                    ) : (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button size="xs" variant="outline" className="w-8 px-0">
+                            <MoreHorizontal size={14} />
                           </Button>
-                          <Button
-                            size="xs"
-                            variant="outline"
-                            onClick={() => setEditing(null)}
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => router.push(`/admin/gates/${g.id}`)}>
+                            <ClipboardList size={13} /> Activity log
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => setEditing({ id: g.id, name: g.name, description: g.description || "" })}>
+                            <Pencil size={13} /> Edit name
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => { setCredTarget(g); setCredForm({ username: "", password: "" }); }}>
+                            <KeyRound size={13} /> Set credentials
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() => !g.isPaired && generatePairLink(g)}
+                            disabled={g.isPaired}
+                            title={g.isPaired ? "Device already paired. Deactivate the gate first to re-pair." : ""}
                           >
-                            <X size={12} /> Cancel
-                          </Button>
-                        </>
-                      ) : (
-                        <>
-                          <Button
-                            size="xs"
-                            variant="outline"
-                            onClick={() => router.push(`/admin/gates/${g.id}`)}
-                            title="View gate activity log"
-                          >
-                            <ClipboardList size={12} /> Log
-                          </Button>
-                          <Button
-                            size="xs"
-                            variant="outline"
-                            onClick={() =>
-                              setEditing({
-                                id: g.id,
-                                name: g.name,
-                                description: g.description || "",
-                              })
-                            }
-                          >
-                            <Pencil size={12} /> Edit
-                          </Button>
-                          <Button
-                            size="xs"
-                            variant="outline"
-                            onClick={() => {
-                              setCredTarget(g);
-                              setCredForm({ username: "", password: "" });
-                            }}
-                            title="Set gate login credentials"
-                          >
-                            <KeyRound size={12} /> Credentials
-                          </Button>
-                          <Button
-                            size="xs"
-                            variant="outline"
-                            onClick={() => generatePairLink(g)}
-                            title="Generate device pairing link"
-                          >
-                            <Smartphone size={12} /> Pair device
-                          </Button>
-                          <Button
-                            size="xs"
-                            variant={g.active ? "destructive" : "success"}
-                            onClick={() => setToggleConfirm(g)}
-                          >
+                            <Smartphone size={13} /> {g.isPaired ? "Device paired" : "Pair device"}
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem onClick={() => setToggleConfirm(g)} destructive={g.active}>
                             {g.active ? "Deactivate" : "Activate"}
-                          </Button>
+                          </DropdownMenuItem>
                           {g._count.entryVisits === 0 && g._count.guards === 0 && (
-                            <Button
-                              size="xs"
-                              variant="destructive"
-                              onClick={() => setDeleteConfirm(g)}
-                              title="Delete gate (only available if no entries recorded)"
-                            >
-                              <Trash2 size={12} /> Delete
-                            </Button>
+                            <DropdownMenuItem destructive onClick={() => setDeleteConfirm(g)}>
+                              <Trash2 size={13} /> Delete gate
+                            </DropdownMenuItem>
                           )}
-                        </>
-                      )}
-                    </div>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    )}
                   </td>
                 </tr>
               ))}
