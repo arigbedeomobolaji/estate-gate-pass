@@ -15,11 +15,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   try {
     const data = schema.parse(await req.json());
     const { prisma } = await import('@/lib/prisma');
-    // Deactivating clears the device pairing so the gate can be re-paired on reactivation
-    const extra = data.active === false
-      ? { deviceToken: null, devicePairedAt: null, setupToken: null, setupTokenExpiry: null }
-      : {};
-    const gate = await prisma.gate.update({ where: { id }, data: { ...data, ...extra } });
+    const gate = await prisma.gate.update({ where: { id }, data });
     await prisma.auditLog.create({
       data: { userId: u.id, action: 'UPDATE_GATE', targetType: 'Gate', targetId: id, metadata: data },
     });

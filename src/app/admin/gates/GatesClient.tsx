@@ -16,7 +16,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { Plus, Pencil, Check, X, DoorOpen, KeyRound, Smartphone, Trash2, Eye, EyeOff, ClipboardList, MoreHorizontal } from "lucide-react";
+import { Plus, Pencil, Check, X, DoorOpen, KeyRound, Smartphone, Trash2, Eye, EyeOff, ClipboardList, MoreHorizontal, Unlink } from "lucide-react";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 
 type GateRow = {
@@ -68,6 +68,10 @@ export default function GatesClient({
       .then(setPairQr)
       .catch(() => setPairQr(null));
   }, [pairUrl]);
+
+  // Reset pairing
+  const [resetConfirm, setResetConfirm] = useState<GateRow | null>(null);
+  const [resetBusy, setResetBusy] = useState(false);
 
   // Delete
   const [deleteConfirm, setDeleteConfirm] = useState<GateRow | null>(null);
@@ -122,12 +126,6 @@ export default function GatesClient({
     if (!toggleConfirm) return;
     setToggleBusy(true);
     await patch(toggleConfirm.id, { active: !toggleConfirm.active });
-    // If deactivating, also clear paired state in local UI
-    if (toggleConfirm.active) {
-      setGates((prev) =>
-        prev.map((g) => g.id === toggleConfirm.id ? { ...g, isPaired: false, devicePairedAt: null } : g)
-      );
-    }
     toast.success(
       `Gate "${toggleConfirm.name}" ${toggleConfirm.active ? "deactivated" : "activated"}`
     );
@@ -155,6 +153,20 @@ export default function GatesClient({
     toast.success(`Credentials set for "${credTarget.name}"`);
     setCredTarget(null);
     setCredForm({ username: "", password: "" });
+  }
+
+  async function resetPairing() {
+    if (!resetConfirm) return;
+    setResetBusy(true);
+    const res = await fetch(`/api/admin/gates/${resetConfirm.id}/pair`, { method: "DELETE" });
+    const data = await res.json();
+    setResetBusy(false);
+    if (!res.ok) { toast.error(data.error || "Reset failed"); setResetConfirm(null); return; }
+    setGates((prev) =>
+      prev.map((g) => g.id === resetConfirm.id ? { ...g, isPaired: false, devicePairedAt: null } : g)
+    );
+    toast.success(`Device pairing reset for "${resetConfirm.name}"`);
+    setResetConfirm(null);
   }
 
   async function deleteGate() {
@@ -195,6 +207,16 @@ export default function GatesClient({
 
   return (
     <div className="max-w-4xl flex flex-col gap-5">
+      <ConfirmDialog
+        open={!!resetConfirm}
+        title="Reset device pairing?"
+        description={`The current device paired to "${resetConfirm?.name}" will be disconnected and will no longer be able to log in. You will need to generate a new setup link and pair a replacement device.`}
+        confirmLabel="Reset pairing"
+        destructive
+        loading={resetBusy}
+        onConfirm={resetPairing}
+        onCancel={() => setResetConfirm(null)}
+      />
       <ConfirmDialog
         open={!!deleteConfirm}
         title="Delete Gate?"
@@ -533,10 +555,17 @@ export default function GatesClient({
                           <DropdownMenuItem
                             onSelect={(e) => { e.preventDefault(); if (!g.isPaired) generatePairLink(g); }}
                             disabled={g.isPaired}
-                            title={g.isPaired ? "Deactivate the gate to unpair and re-pair a new device." : ""}
                           >
                             <Smartphone size={13} /> {g.isPaired ? "Device paired" : "Pair device"}
                           </DropdownMenuItem>
+                          {g.isPaired && (
+                            <DropdownMenuItem
+                              onSelect={(e) => { e.preventDefault(); setResetConfirm(g); }}
+                              destructive
+                            >
+                              <Unlink size={13} /> Reset pairing
+                            </DropdownMenuItem>
+                          )}
                           <DropdownMenuSeparator />
                           <DropdownMenuItem onSelect={(e) => { e.preventDefault(); setToggleConfirm(g); }} destructive={g.active}>
                             {g.active ? "Deactivate" : "Activate"}

@@ -39,3 +39,30 @@ export async function POST(
 
   return NextResponse.json({ setupUrl: `/gate-setup/${setupToken}` });
 }
+
+export async function DELETE(
+  _req: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const u = await getSession();
+  if (!u || u.role !== 'ADMIN') {
+    return NextResponse.json({ error: 'Admin only' }, { status: 403 });
+  }
+
+  const { id } = await params;
+  const { prisma } = await import('@/lib/prisma');
+
+  const gate = await prisma.gate.findUnique({ where: { id } });
+  if (!gate) return NextResponse.json({ error: 'Gate not found' }, { status: 404 });
+
+  await prisma.gate.update({
+    where: { id },
+    data: { deviceToken: null, devicePairedAt: null, setupToken: null, setupTokenExpiry: null },
+  });
+
+  await prisma.auditLog.create({
+    data: { userId: u.id, action: 'UPDATE_GATE', targetType: 'Gate', targetId: id, metadata: { action: 'reset_pairing' } },
+  });
+
+  return NextResponse.json({ ok: true });
+}
