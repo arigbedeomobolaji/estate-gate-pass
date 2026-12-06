@@ -16,6 +16,8 @@ async function main() {
     12
   );
 
+  // Gates — credentials and device pairing are set via Admin UI
+
   const gates = await Promise.all([
     prisma.gate.upsert({
       where: { name: "Main Base Gate" },
@@ -112,49 +114,6 @@ async function main() {
     });
   }
 
-  // Guards
-  const guardData = [
-    {
-      email: "guard@example.com",
-      fullName: "Musa Ibrahim",
-      serviceNumber: "NAF/67890",
-      gateIndex: 0,
-    },
-    {
-      email: "guard2@example.com",
-      fullName: "Emeka Obi",
-      serviceNumber: "NAF/78901",
-      gateIndex: 1,
-    },
-  ];
-
-  for (const d of guardData) {
-    const user = await prisma.user.upsert({
-      where: { email: d.email },
-      update: {
-        fullName: d.fullName,
-        active: true,
-        mustChangePassword: false,
-        serviceNumber: d.serviceNumber,
-        userType: UserType.PERSONNEL,
-      },
-      create: {
-        email: d.email,
-        passwordHash: password,
-        role: Role.GUARD,
-        fullName: d.fullName,
-        userType: UserType.PERSONNEL,
-        serviceNumber: d.serviceNumber,
-        mustChangePassword: false,
-      },
-    });
-    await prisma.guard.upsert({
-      where: { userId: user.id },
-      update: { assignedGateId: gates[d.gateIndex].id },
-      create: { userId: user.id, assignedGateId: gates[d.gateIndex].id },
-    });
-  }
-
   // Demo permit
   const resident = await prisma.resident.findFirst({
     where: { user: { email: "resident@example.com" } },
@@ -222,7 +181,7 @@ async function main() {
   console.log("Login credentials (password: ChangeMe123!):");
   console.log("  Admin:    admin@example.com  or  NAF/ADMIN1");
   console.log("  Resident: resident@example.com  or  NAF/12345");
-  console.log("  Guard:    guard@example.com  or  NAF/67890");
+  console.log("  Gates: set credentials and pair devices via Admin -> Gates");
 }
 
 main().finally(() => prisma.$disconnect());
