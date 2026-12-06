@@ -15,7 +15,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { Plus, Pencil, Check, X, DoorOpen, KeyRound, Smartphone, Trash2 } from "lucide-react";
+import { Plus, Pencil, Check, X, DoorOpen, KeyRound, Smartphone, Trash2, Eye, EyeOff } from "lucide-react";
 
 type GateRow = {
   id: string;
@@ -49,6 +49,7 @@ export default function GatesClient({
   const [credTarget, setCredTarget] = useState<GateRow | null>(null);
   const [credForm, setCredForm] = useState({ username: "", password: "" });
   const [credBusy, setCredBusy] = useState(false);
+  const [showCredPwd, setShowCredPwd] = useState(false);
 
   // Pair device dialog
   const [pairTarget, setPairTarget] = useState<GateRow | null>(null);
@@ -212,7 +213,7 @@ export default function GatesClient({
       />
 
       {/* Set Credentials Dialog */}
-      <Dialog open={!!credTarget} onOpenChange={(open) => { if (!open) { setCredTarget(null); setCredForm({ username: "", password: "" }); } }}>
+      <Dialog open={!!credTarget} onOpenChange={(open) => { if (!open) { setCredTarget(null); setCredForm({ username: "", password: "" }); setShowCredPwd(false); } }}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Set Gate Credentials: {credTarget?.name}</DialogTitle>
@@ -229,13 +230,24 @@ export default function GatesClient({
             </div>
             <div>
               <Label>Password</Label>
-              <Input
-                type="password"
-                value={credForm.password}
-                onChange={(e) => setCredForm((f) => ({ ...f, password: e.target.value }))}
-                placeholder="Min 8 characters"
-                minLength={8}
-              />
+              <div className="relative">
+                <Input
+                  type={showCredPwd ? "text" : "password"}
+                  value={credForm.password}
+                  onChange={(e) => setCredForm((f) => ({ ...f, password: e.target.value }))}
+                  placeholder="Min 8 characters"
+                  minLength={8}
+                  className="pr-11"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowCredPwd((v) => !v)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-lg transition-colors hover:bg-muted"
+                  style={{ color: "var(--muted-foreground)" }}
+                >
+                  {showCredPwd ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
             </div>
           </div>
           <DialogFooter>
