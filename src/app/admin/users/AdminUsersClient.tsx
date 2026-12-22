@@ -109,7 +109,16 @@ export default function AdminUsersClient({
   } | null>(null);
   const [actionBusy, setActionBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [dragOver, setDragOver] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const set = (k: string, v: string) => setForm((x) => ({ ...x, [k]: v }));
+
+  function handleFileDrop(e: React.DragEvent) {
+    e.preventDefault();
+    setDragOver(false);
+    const f = e.dataTransfer.files[0];
+    if (f) setSelectedFile(f);
+  }
 
   // List filters (client-side)
   const [userSearch, setUserSearch] = useState("");
@@ -190,7 +199,7 @@ export default function AdminUsersClient({
 
   async function submitBulk(e: React.FormEvent) {
     e.preventDefault();
-    const file = fileRef.current?.files?.[0];
+    const file = selectedFile || fileRef.current?.files?.[0];
     if (!file) {
       setError("Please select a file");
       return;
@@ -218,6 +227,7 @@ export default function AdminUsersClient({
     const listData = await listRes.json();
     if (listData.users) setUsers(listData.users);
     if (fileRef.current) fileRef.current.value = "";
+    setSelectedFile(null);
   }
 
   async function confirmAction() {
@@ -385,12 +395,15 @@ export default function AdminUsersClient({
                   />
                 </div>
                 <div>
-                  <Label>Email address *</Label>
+                  <Label>
+                    Email address{form.userType === "PERSONNEL" ? " (optional)" : " *"}
+                  </Label>
                   <Input
                     type="email"
                     value={form.email}
                     onChange={(e) => set("email", e.target.value)}
-                    required
+                    required={form.userType !== "PERSONNEL"}
+                    placeholder={form.userType === "PERSONNEL" ? "Leave blank — login via service number" : ""}
                   />
                 </div>
               </div>
@@ -522,37 +535,67 @@ export default function AdminUsersClient({
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
-              <p
-                className="text-sm m-0"
-                style={{ color: "var(--muted-foreground)" }}
-              >
+              <p className="text-sm m-0" style={{ color: "var(--muted-foreground)" }}>
                 Upload a CSV or Excel file. Required columns:{" "}
-                <strong>fullName, email, houseNumber</strong>.<br />
+                <strong>fullName, houseNumber</strong>.<br />
+                <strong>email</strong> — optional for PERSONNEL (they log in with service number), required for CIVILIAN.<br />
                 Optional: <strong>phone, userType</strong> (PERSONNEL or CIVILIAN, default: PERSONNEL),{" "}
                 <strong>serviceNumber</strong> (required for PERSONNEL),{" "}
                 <strong>maritalStatus</strong> (SINGLE/MARRIED/DIVORCED/WIDOWED),{" "}
                 <strong>numDependants</strong>.
               </p>
               <div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={downloadTemplate}
-                >
+                <Button type="button" variant="outline" size="sm" onClick={downloadTemplate}>
                   ⬇ Download CSV Template
                 </Button>
               </div>
             </div>
             <form onSubmit={submitBulk} className="flex flex-col gap-4">
               <div>
-                <Label>File (CSV or .xlsx)</Label>
                 <input
                   ref={fileRef}
                   type="file"
                   accept=".csv,.xlsx,.xls"
-                  className="text-sm"
+                  className="hidden"
+                  onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)}
                 />
+                <div
+                  onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+                  onDragLeave={() => setDragOver(false)}
+                  onDrop={handleFileDrop}
+                  onClick={() => fileRef.current?.click()}
+                  className="flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed cursor-pointer transition-all duration-150 py-10 px-6 text-center select-none"
+                  style={{
+                    borderColor: dragOver ? 'var(--sidebar)' : 'var(--border)',
+                    background: dragOver ? 'oklch(0.24 0.08 255 / 0.06)' : 'var(--muted)',
+                  }}
+                >
+                  <div
+                    className="w-12 h-12 rounded-2xl flex items-center justify-center mb-1"
+                    style={{ background: dragOver ? 'oklch(0.24 0.08 255 / 0.12)' : 'oklch(0 0 0 / 0.06)' }}
+                  >
+                    <Upload size={22} style={{ color: dragOver ? 'var(--sidebar)' : 'var(--muted-foreground)' }} />
+                  </div>
+                  {selectedFile ? (
+                    <>
+                      <p className="text-sm font-semibold m-0" style={{ color: 'var(--sidebar)' }}>
+                        {selectedFile.name}
+                      </p>
+                      <p className="text-xs m-0" style={{ color: 'var(--muted-foreground)' }}>
+                        Click to change file
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-sm font-semibold m-0" style={{ color: 'var(--foreground)' }}>
+                        Drag &amp; drop your file here
+                      </p>
+                      <p className="text-xs m-0" style={{ color: 'var(--muted-foreground)' }}>
+                        or click to browse — CSV or Excel (.xlsx)
+                      </p>
+                    </>
+                  )}
+                </div>
               </div>
               {error && (
                 <div

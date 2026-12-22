@@ -88,12 +88,12 @@ export async function POST(req: Request) {
       });
       continue;
     }
-    if (!email || !email.includes("@")) {
-      failed.push({
-        row: rowNum,
-        name: fullName,
-        error: "Valid email is required",
-      });
+    if (email && !email.includes("@")) {
+      failed.push({ row: rowNum, name: fullName, error: "Invalid email format" });
+      continue;
+    }
+    if (!email && userType === "CIVILIAN") {
+      failed.push({ row: rowNum, name: fullName, error: "Email is required for CIVILIAN users" });
       continue;
     }
     if (!houseNumber) {
@@ -127,7 +127,7 @@ export async function POST(req: Request) {
     try {
       const user = await prisma.user.create({
         data: {
-          email,
+          email: email || null,
           passwordHash: await bcrypt.hash(tempPassword, 12),
           role: "RESIDENT",
           fullName,

@@ -4,7 +4,7 @@ import { getSession } from "@/lib/auth";
 
 const createSchema = z.object({
   fullName: z.string().min(2).max(120),
-  email: z.string().email(),
+  email: z.string().email().optional().or(z.literal("")),
   role: z.enum(["RESIDENT", "GUARD", "ADMIN"]),
   userType: z.enum(["PERSONNEL", "CIVILIAN"]).default("PERSONNEL"),
   serviceNumber: z.string().max(50).optional(),
@@ -78,12 +78,12 @@ export async function POST(req: Request) {
 
     const tempPassword = input.serviceNumber
       ? input.serviceNumber
-      : input.email.split("@")[0];
+      : (input.email || "").split("@")[0];
     const passwordHash = await bcrypt.hash(tempPassword, 12);
 
     const user = await prisma.user.create({
       data: {
-        email: input.email.toLowerCase(),
+        email: input.email ? input.email.toLowerCase() : null,
         passwordHash,
         role: input.role,
         fullName: input.fullName,
