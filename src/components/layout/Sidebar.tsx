@@ -119,7 +119,7 @@ function SidebarContent({ user, onClose }: { user: User; onClose?: () => void })
       </nav>
 
       {/* User footer */}
-      <div className="shrink-0 p-4" style={{ borderTop: '1px solid var(--sidebar-border)' }}>
+      <div className="shrink-0 p-4 flex flex-col gap-3" style={{ borderTop: '1px solid var(--sidebar-border)' }}>
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 text-sm font-bold text-white" style={{ background: 'oklch(1 0 0 / 0.15)' }}>
             {initials}
@@ -128,12 +128,13 @@ function SidebarContent({ user, onClose }: { user: User; onClose?: () => void })
             <div className="text-white text-sm font-medium truncate">{user.fullName}</div>
             <div className="text-[11px] truncate" style={{ color: 'oklch(1 0 0 / 0.4)' }}>{user.role}</div>
           </div>
-          <form action="/api/auth/logout" method="POST">
-            <button type="submit" className="p-1.5 rounded-lg transition-colors" style={{ color: 'oklch(1 0 0 / 0.45)' }} title="Sign out">
-              <LogOut size={16} />
-            </button>
-          </form>
         </div>
+        <form action="/api/auth/logout" method="POST" className="w-full">
+          <button type="submit" className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-sm font-medium transition-colors" style={{ background: 'oklch(1 0 0 / 0.08)', color: 'oklch(1 0 0 / 0.65)' }}>
+            <LogOut size={15} />
+            Sign out
+          </button>
+        </form>
       </div>
     </aside>
   );
