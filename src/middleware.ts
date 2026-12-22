@@ -31,19 +31,24 @@ export async function middleware(req: NextRequest) {
   if (pathname === "/" || STATIC_EXEMPT.some((p) => pathname.startsWith(p)))
     return NextResponse.next();
 
-  const token = req.cookies.get("estate_session")?.value;
+  const token = req.cookies.get("NAF_Base_session")?.value;
 
   // ── /login ──────────────────────────────────────────────────────────────
   if (pathname === "/login") {
     if (token) {
       try {
         const { payload } = await jwtVerify(token, secret);
-        if (payload.type === 'gate') {
-          return NextResponse.redirect(new URL('/guard', req.url));
+        if (payload.type === "gate") {
+          return NextResponse.redirect(new URL("/guard", req.url));
         }
-        const dest = payload.mcp === true ? "/change-password" : roleDashboard(payload.role);
+        const dest =
+          payload.mcp === true
+            ? "/change-password"
+            : roleDashboard(payload.role);
         return NextResponse.redirect(new URL(dest, req.url));
-      } catch { /* expired token — let them log in again */ }
+      } catch {
+        /* expired token — let them log in again */
+      }
     }
     return NextResponse.next();
   }
@@ -54,7 +59,9 @@ export async function middleware(req: NextRequest) {
     try {
       const { payload } = await jwtVerify(token, secret);
       if (!payload.mcp) {
-        return NextResponse.redirect(new URL(roleDashboard(payload.role), req.url));
+        return NextResponse.redirect(
+          new URL(roleDashboard(payload.role), req.url)
+        );
       }
     } catch {
       return NextResponse.redirect(new URL("/login", req.url));
@@ -65,18 +72,22 @@ export async function middleware(req: NextRequest) {
   // ── All other protected routes ───────────────────────────────────────────
   if (!token) {
     const redirect = encodeURIComponent(pathname + req.nextUrl.search);
-    return NextResponse.redirect(new URL(`/login?redirect=${redirect}`, req.url));
+    return NextResponse.redirect(
+      new URL(`/login?redirect=${redirect}`, req.url)
+    );
   }
 
   try {
     const { payload } = await jwtVerify(token, secret);
     // Gate sessions don't have mcp flag — don't redirect them to change-password
-    if (payload.type !== 'gate' && payload.mcp === true) {
+    if (payload.type !== "gate" && payload.mcp === true) {
       return NextResponse.redirect(new URL("/change-password", req.url));
     }
   } catch {
     const redirect = encodeURIComponent(pathname + req.nextUrl.search);
-    return NextResponse.redirect(new URL(`/login?redirect=${redirect}`, req.url));
+    return NextResponse.redirect(
+      new URL(`/login?redirect=${redirect}`, req.url)
+    );
   }
 
   return NextResponse.next();

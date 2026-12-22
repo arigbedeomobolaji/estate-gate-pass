@@ -18,7 +18,7 @@ async function saveSession(email: string, password: string, file: string) {
 
   const dir = path.dirname(file);
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-  await context.storageState({ path: file });
+  await context.storagNAF Base({ path: file });
   await browser.close();
 }
 

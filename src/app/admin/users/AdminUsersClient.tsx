@@ -59,6 +59,8 @@ type FormState = {
   houseNumber: string;
   phone: string;
   assignedGateId: string;
+  maritalStatus: string;
+  numDependants: string;
 };
 const EMPTY: FormState = {
   fullName: "",
@@ -69,6 +71,8 @@ const EMPTY: FormState = {
   houseNumber: "",
   phone: "",
   assignedGateId: "",
+  maritalStatus: "",
+  numDependants: "",
 };
 
 export default function AdminUsersClient({
@@ -149,6 +153,8 @@ export default function AdminUsersClient({
         houseNumber: form.houseNumber || undefined,
         phone: form.phone || undefined,
         assignedGateId: form.assignedGateId || undefined,
+        maritalStatus: form.maritalStatus || undefined,
+        numDependants: form.numDependants ? parseInt(form.numDependants) : undefined,
       }),
     });
     const data = await res.json();
@@ -170,10 +176,10 @@ export default function AdminUsersClient({
 
   function downloadTemplate() {
     const rows = [
-      "fullName,email,houseNumber,phone,userType,serviceNumber",
-      "Aminu Garba,aminu.garba@example.com,Block A Flat 03,08030000010,PERSONNEL,NAF/55001",
-      "Ngozi Eze,ngozi.eze@example.com,Block D Flat 07,08030000011,PERSONNEL,NAF/55002",
-      "Blessing Okonkwo,blessing.okonkwo@example.com,House 15,08030000012,CIVILIAN,",
+      "fullName,email,houseNumber,phone,userType,serviceNumber,maritalStatus,numDependants",
+      "Aminu Garba,aminu.garba@example.com,Block A Flat 03,08030000010,PERSONNEL,NAF/55001,MARRIED,4",
+      "Ngozi Eze,ngozi.eze@example.com,Block D Flat 07,08030000011,PERSONNEL,NAF/55002,SINGLE,0",
+      "Blessing Okonkwo,blessing.okonkwo@example.com,House 15,08030000012,CIVILIAN,,WIDOWED,2",
     ].join("\n");
     const blob = new Blob([rows], { type: "text/csv" });
     const a = document.createElement("a");
@@ -426,24 +432,49 @@ export default function AdminUsersClient({
                 </div>
               )}
               {form.role === "RESIDENT" && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <Label>House / flat number *</Label>
-                    <Input
-                      value={form.houseNumber}
-                      onChange={(e) => set("houseNumber", e.target.value)}
-                      placeholder="Block B, Flat 12"
-                    />
+                <>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <Label>House / flat number *</Label>
+                      <Input
+                        value={form.houseNumber}
+                        onChange={(e) => set("houseNumber", e.target.value)}
+                        placeholder="Block B, Flat 12"
+                      />
+                    </div>
+                    <div>
+                      <Label>Phone</Label>
+                      <Input
+                        value={form.phone}
+                        onChange={(e) => set("phone", e.target.value)}
+                        placeholder="08030000001"
+                      />
+                    </div>
                   </div>
-                  <div>
-                    <Label>Phone *</Label>
-                    <Input
-                      value={form.phone}
-                      onChange={(e) => set("phone", e.target.value)}
-                      placeholder="08030000001"
-                    />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <Label>Marital Status</Label>
+                      <Select value={form.maritalStatus} onChange={(e) => set("maritalStatus", e.target.value)}>
+                        <option value="">— Select —</option>
+                        <option value="SINGLE">Single</option>
+                        <option value="MARRIED">Married</option>
+                        <option value="DIVORCED">Divorced</option>
+                        <option value="WIDOWED">Widowed</option>
+                      </Select>
+                    </div>
+                    <div>
+                      <Label>No. of Dependants</Label>
+                      <Input
+                        type="number"
+                        min="0"
+                        max="99"
+                        value={form.numDependants}
+                        onChange={(e) => set("numDependants", e.target.value)}
+                        placeholder="0"
+                      />
+                    </div>
                   </div>
-                </div>
+                </>
               )}
               {form.role === "GUARD" && gates.length > 0 && (
                 <div>
@@ -496,10 +527,11 @@ export default function AdminUsersClient({
                 style={{ color: "var(--muted-foreground)" }}
               >
                 Upload a CSV or Excel file. Required columns:{" "}
-                <strong>fullName, email, houseNumber, phone</strong>.<br />
-                Optional: <strong>userType</strong> (PERSONNEL or CIVILIAN,
-                default: PERSONNEL), <strong>serviceNumber</strong> (required
-                for PERSONNEL).
+                <strong>fullName, email, houseNumber</strong>.<br />
+                Optional: <strong>phone, userType</strong> (PERSONNEL or CIVILIAN, default: PERSONNEL),{" "}
+                <strong>serviceNumber</strong> (required for PERSONNEL),{" "}
+                <strong>maritalStatus</strong> (SINGLE/MARRIED/DIVORCED/WIDOWED),{" "}
+                <strong>numDependants</strong>.
               </p>
               <div>
                 <Button

@@ -215,7 +215,7 @@ export const guideHtml = `<!DOCTYPE html>
     Step-by-step scenarios for user acceptance testing. Work through each section in order; later sections depend on data created in earlier ones.
   </p>
   <div class="cover-meta">
-    <span><strong>App URL</strong>: <a href="https://estate-access-v1-1.vercel.app" style="color:#93c5fd;">estate-access-v1-1.vercel.app</a></span>
+    <span><strong>App URL</strong>: <a href="https://NAF Base-access-v1-1.vercel.app" style="color:#93c5fd;">NAF Base-access-v1-1.vercel.app</a></span>
     <span><strong>Delivery date</strong>: 06 Dec 2026</span>
     <span><strong>Version</strong>: v1.1</span>
   </div>

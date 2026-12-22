@@ -82,7 +82,7 @@ export default function Login() {
             Secure Gate Access<br />Management
           </h2>
           <p className="text-sm leading-relaxed mb-8" style={{ color: 'oklch(1 0 0 / 0.65)' }}>
-            Manage visitor permits, verify gate entry and maintain a full audit trail for the estate.
+            Manage visitor permits, verify gate entry and maintain a full audit trail for the NAF Base.
           </p>
           <div className="space-y-3.5">
             {FEATURES.map(f => (

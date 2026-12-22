@@ -11,6 +11,9 @@ import {
   RefreshCw,
   Loader2,
   MoreHorizontal,
+  Phone,
+  Heart,
+  Users,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -32,6 +35,12 @@ import {
   DialogFooter,
   DialogDescription,
 } from "@/components/ui/dialog";
+
+type Profile = {
+  phone: string;
+  maritalStatus: string | null;
+  numDependants: number | null;
+};
 
 type Member = {
   id: string;
@@ -77,12 +86,18 @@ const REL_LABEL: Record<string, string> = {
   OTHER: "Other",
 };
 
+const MARITAL_LABELS: Record<string, string> = {
+  SINGLE: "Single", MARRIED: "Married", DIVORCED: "Divorced", WIDOWED: "Widowed",
+};
+
 export default function HouseholdClient({
   initialMembers,
   houseNumber,
+  profile: initialProfile,
 }: {
   initialMembers: Member[];
   houseNumber: string;
+  profile: Profile;
 }) {
   const [members, setMembers] = useState(initialMembers);
   const [showForm, setShowForm] = useState(false);
@@ -91,6 +106,13 @@ export default function HouseholdClient({
   const [error, setError] = useState("");
   const [creds, setCreds] = useState<Creds | null>(null);
   const [actionBusy, setActionBusy] = useState<string | null>(null);
+
+  // My Profile
+  const [profile, setProfile] = useState<Profile>(initialProfile);
+  const [showProfileEdit, setShowProfileEdit] = useState(false);
+  const [profileForm, setProfileForm] = useState({ phone: initialProfile.phone, maritalStatus: initialProfile.maritalStatus ?? "", numDependants: initialProfile.numDependants?.toString() ?? "" });
+  const [profileBusy, setProfileBusy] = useState(false);
+  const [profileError, setProfileError] = useState("");
 
   // Edit dialog
   const [editTarget, setEditTarget] = useState<Member | null>(null);
@@ -113,6 +135,27 @@ export default function HouseholdClient({
       phone: m.phone,
     });
     setEditError("");
+  }
+
+  async function submitProfileEdit(e: React.FormEvent) {
+    e.preventDefault();
+    setProfileBusy(true);
+    setProfileError("");
+    const res = await fetch("/api/resident/profile", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        phone: profileForm.phone || undefined,
+        maritalStatus: profileForm.maritalStatus || null,
+        numDependants: profileForm.numDependants !== "" ? parseInt(profileForm.numDependants) : null,
+      }),
+    });
+    const data = await res.json();
+    setProfileBusy(false);
+    if (!res.ok) { setProfileError(data.error || "Update failed"); return; }
+    setProfile({ phone: data.resident.phone, maritalStatus: data.resident.maritalStatus, numDependants: data.resident.numDependants });
+    setShowProfileEdit(false);
+    toast.success("Profile updated");
   }
 
   async function submitCreate(e: React.FormEvent) {
@@ -238,6 +281,70 @@ export default function HouseholdClient({
 
   return (
     <div className="flex flex-col gap-5 max-w-2xl">
+      {/* My Profile card */}
+      <Card>
+        <CardContent className="pt-5">
+          <div className="flex items-center justify-between mb-3">
+            <div className="font-semibold text-sm">My Profile</div>
+            <Button variant="outline" size="xs" onClick={() => { setProfileForm({ phone: profile.phone, maritalStatus: profile.maritalStatus ?? "", numDependants: profile.numDependants?.toString() ?? "" }); setProfileError(""); setShowProfileEdit(true); }}>
+              <Pencil size={12} /> Edit
+            </Button>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {[
+              { icon: <Home size={13} />, label: "House", value: houseNumber },
+              { icon: <Phone size={13} />, label: "Phone", value: profile.phone || <span style={{ color: "var(--muted-foreground)", fontStyle: "italic" }}>Not set</span> },
+              { icon: <Heart size={13} />, label: "Marital Status", value: profile.maritalStatus ? MARITAL_LABELS[profile.maritalStatus] : <span style={{ color: "var(--muted-foreground)", fontStyle: "italic" }}>Not set</span> },
+              { icon: <Users size={13} />, label: "Dependants", value: profile.numDependants !== null ? profile.numDependants : <span style={{ color: "var(--muted-foreground)", fontStyle: "italic" }}>Not set</span> },
+            ].map(({ icon, label, value }) => (
+              <div key={label} className="rounded-xl px-3 py-2.5" style={{ background: "oklch(0.38 0.28 265 / 0.05)", border: "1px solid oklch(0.38 0.28 265 / 0.1)" }}>
+                <div className="flex items-center gap-1.5 mb-1" style={{ color: "var(--muted-foreground)" }}>
+                  {icon}
+                  <span className="text-xs">{label}</span>
+                </div>
+                <div className="text-sm font-semibold">{value}</div>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Profile edit dialog */}
+      <Dialog open={showProfileEdit} onOpenChange={(o) => { if (!o) setShowProfileEdit(false); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit My Profile</DialogTitle>
+            <DialogDescription>Update your contact and personal details.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={submitProfileEdit} className="flex flex-col gap-4">
+            <div>
+              <Label>Phone</Label>
+              <Input value={profileForm.phone} onChange={(e) => setProfileForm(x => ({ ...x, phone: e.target.value }))} placeholder="08030000001" />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <Label>Marital Status</Label>
+                <Select value={profileForm.maritalStatus} onChange={(e) => setProfileForm(x => ({ ...x, maritalStatus: e.target.value }))}>
+                  <option value="">— Select —</option>
+                  {Object.entries(MARITAL_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                </Select>
+              </div>
+              <div>
+                <Label>No. of Dependants</Label>
+                <Input type="number" min="0" max="99" value={profileForm.numDependants} onChange={(e) => setProfileForm(x => ({ ...x, numDependants: e.target.value }))} placeholder="0" />
+              </div>
+            </div>
+            {profileError && <div className="rounded-lg px-3 py-2.5 text-sm" style={{ background: "oklch(0.577 0.245 27.325 / 0.08)", color: "var(--danger)", border: "1px solid oklch(0.577 0.245 27.325 / 0.2)" }}>{profileError}</div>}
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setShowProfileEdit(false)} disabled={profileBusy}>Cancel</Button>
+              <Button type="submit" variant="navy" disabled={profileBusy}>
+                {profileBusy ? <><Loader2 size={14} className="animate-spin" /> Saving…</> : "Save changes"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
       {/* Credentials banner */}
       {creds && (
         <div

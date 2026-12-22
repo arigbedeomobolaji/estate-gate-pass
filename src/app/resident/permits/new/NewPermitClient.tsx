@@ -429,7 +429,7 @@ export default function NewPermitClient() {
                 </strong>{" "}
                 will be recorded ({rule.currency}{" "}
                 {rule.chargePerDay.toLocaleString()}/day). Payment arranged with
-                the estate office.
+                the NAF Base office.
               </p>
               <label
                 className="flex items-start gap-2.5 cursor-pointer text-sm font-medium"

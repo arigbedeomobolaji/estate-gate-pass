@@ -48,7 +48,6 @@ export async function POST(req: Request) {
 
   const { prisma } = await import("@/lib/prisma");
   const bcrypt = (await import("bcryptjs")).default;
-  const crypto = (await import("node:crypto")).default;
 
   const created: {
     name: string;
@@ -77,6 +76,9 @@ export async function POST(req: Request) {
       .toUpperCase();
     const serviceNumber =
       String(r.serviceNumber || r["Service Number"] || "").trim() || null;
+    const rawMarital = String(r.maritalStatus || r["Marital Status"] || "").trim().toUpperCase();
+    const maritalStatus = ["SINGLE","MARRIED","DIVORCED","WIDOWED"].includes(rawMarital) ? rawMarital as "SINGLE"|"MARRIED"|"DIVORCED"|"WIDOWED" : null;
+    const numDependants = parseInt(String(r.numDependants || r["No of Dependants"] || "")) || null;
 
     if (!fullName) {
       failed.push({
@@ -102,10 +104,7 @@ export async function POST(req: Request) {
       });
       continue;
     }
-    if (!phone) {
-      failed.push({ row: rowNum, name: fullName, error: "phone is required" });
-      continue;
-    }
+    // phone is optional — residents can add it themselves later
     if (!["PERSONNEL", "CIVILIAN"].includes(userType)) {
       failed.push({
         row: rowNum,
@@ -123,7 +122,7 @@ export async function POST(req: Request) {
       continue;
     }
 
-    const tempPassword = crypto.randomBytes(5).toString("hex").toUpperCase();
+    const tempPassword = serviceNumber ? serviceNumber : email.split("@")[0];
 
     try {
       const user = await prisma.user.create({
@@ -135,7 +134,7 @@ export async function POST(req: Request) {
           userType: userType as "PERSONNEL" | "CIVILIAN",
           serviceNumber,
           mustChangePassword: true,
-          resident: { create: { houseNumber, phone } },
+          resident: { create: { houseNumber, phone, maritalStatus, numDependants } },
         },
       });
       created.push({

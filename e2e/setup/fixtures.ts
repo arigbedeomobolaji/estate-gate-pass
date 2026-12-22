@@ -21,7 +21,7 @@ export const test = base.extend<{
       return;
     }
     const ctx = await browser.newContext({
-      storageState: authFile("resident"),
+      storagNAF Base: authFile("resident"),
     });
     const page = await ctx.newPage();
     await use(page as any);
@@ -32,7 +32,7 @@ export const test = base.extend<{
       await use(null as any);
       return;
     }
-    const ctx = await browser.newContext({ storageState: authFile("admin") });
+    const ctx = await browser.newContext({ storagNAF Base: authFile("admin") });
     const page = await ctx.newPage();
     await use(page as any);
     await ctx.close();
@@ -42,7 +42,7 @@ export const test = base.extend<{
       await use(null as any);
       return;
     }
-    const ctx = await browser.newContext({ storageState: authFile("guard") });
+    const ctx = await browser.newContext({ storagNAF Base: authFile("guard") });
     const page = await ctx.newPage();
     await use(page as any);
     await ctx.close();

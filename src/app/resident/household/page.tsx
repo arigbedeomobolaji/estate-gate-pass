@@ -10,14 +10,20 @@ export default async function HouseholdPage() {
   if (!u || u.role !== 'RESIDENT') redirect('/login');
   if (!u.resident) redirect('/resident');
 
-  const members = await prisma.resident.findMany({
-    where: { linkedByResidentId: u.resident.id },
-    select: {
-      id: true, houseNumber: true, linkedByResidentId: true, phone: true,
-      user: { select: { id: true, fullName: true, email: true, active: true, mustChangePassword: true, createdAt: true } },
-    },
-    orderBy: { createdAt: 'desc' },
-  });
+  const [members, myProfile] = await Promise.all([
+    prisma.resident.findMany({
+      where: { linkedByResidentId: u.resident.id },
+      select: {
+        id: true, houseNumber: true, linkedByResidentId: true, phone: true,
+        user: { select: { id: true, fullName: true, email: true, active: true, mustChangePassword: true, createdAt: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    }),
+    prisma.resident.findUnique({
+      where: { id: u.resident.id },
+      select: { phone: true, maritalStatus: true, numDependants: true },
+    }),
+  ]);
 
   return (
     <AppShell user={u} title="My Household">
@@ -28,6 +34,11 @@ export default async function HouseholdPage() {
       <HouseholdClient
         initialMembers={JSON.parse(JSON.stringify(members))}
         houseNumber={u.resident.houseNumber}
+        profile={{
+          phone: myProfile?.phone ?? '',
+          maritalStatus: myProfile?.maritalStatus ?? null,
+          numDependants: myProfile?.numDependants ?? null,
+        }}
       />
     </AppShell>
   );

@@ -112,6 +112,8 @@ model Resident {
   userId             String      @unique
   houseNumber        String
   phone              String
+  maritalStatus      String?
+  numDependants      Int?
   linkedByResidentId String?
   createdAt          DateTime    @default(now())
   updatedAt          DateTime    @updatedAt

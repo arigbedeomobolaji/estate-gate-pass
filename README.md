@@ -1,4 +1,4 @@
-# Estate Access Control
+# NAF Base Access Control
 
 Production-oriented Next.js App Router application for residential visitor permits, gate verification, entry/exit logging, notifications and audit trails.
 
@@ -42,7 +42,7 @@ Run `npm run db:generate`, `npm run db:push` (or use a reviewed migration workfl
 
 ## Current limitations
 
-- This repository uses a demo in-memory adapter when `DEMO_MODE=true`; it is not persistent and must never be used for live estate operations.
+- This repository uses a demo in-memory adapter when `DEMO_MODE=true`; it is not persistent and must never be used for live NAF Base operations.
 - The production PostgreSQL repository is implemented for core permit/verification/entry/exit/notification flows; full CRUD admin screens and CSV import should be completed before operational deployment.
 - Camera scanning UI is scaffolded with a browser-friendly verification surface; a dedicated QR decoder package should be enabled after device/browser acceptance testing.
 - Email/SMS/WhatsApp providers are intentionally abstracted/not configured.

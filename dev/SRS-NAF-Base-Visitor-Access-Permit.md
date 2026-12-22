@@ -1,4 +1,4 @@
-# SRS – NAF Base Visitor Access Permit & Estate Management System
+# SRS – NAF Base Visitor Access Permit & NAF Base Management System
 
 2026-11-26 · Olorunfemi
 
@@ -6,7 +6,7 @@
 
 ## 1. Introduction
 
-This document specifies the software requirements for the NAF Base Visitor Access Permit & Estate Management System a web-based platform that replaces the manual visitor clearance process at NAF Base with a digital, role-controlled permit workflow.
+This document specifies the software requirements for the NAF Base Visitor Access Permit & NAF Base Management System a web-based platform that replaces the manual visitor clearance process at NAF Base with a digital, role-controlled permit workflow.
 
 ### 1.1 Purpose
 
@@ -35,7 +35,7 @@ Out of scope for Version 1: group/bulk permits, recurring permits, online paymen
 | ------------------------------------- | ------------------------------------------ |
 | 441 CIS Unit (client / administrator) | Approve, configure, and operate the system |
 | Project development team              | Implementation and testing reference       |
-| BSG estate management                 | Resident database import and onboarding    |
+| BSG NAF Base management               | Resident database import and onboarding    |
 | Gate security officers                | Day-to-day operation                       |
 
 ### 1.4 Document Conventions
@@ -55,13 +55,13 @@ NAF Base currently processes visitor access manually: residents phone or radio t
 
 ### 2.2 Key Stakeholders
 
-| Stakeholder            | Role                                                         |
-| ---------------------- | ------------------------------------------------------------ |
-| 441 CIS Unit           | System owner, administrator, resident registration authority |
-| BSG Estate Management  | Resident database source; onboarding partner                 |
-| Registered Residents   | Create and manage visitor permits                            |
-| Gate Security Officers | Verify visitors and record gate activity                     |
-| Visitors               | Present permit (QR code or number) at the gate               |
+| Stakeholder             | Role                                                         |
+| ----------------------- | ------------------------------------------------------------ |
+| 441 CIS Unit            | System owner, administrator, resident registration authority |
+| BSG NAF Base Management | Resident database source; onboarding partner                 |
+| Registered Residents    | Create and manage visitor permits                            |
+| Gate Security Officers  | Verify visitors and record gate activity                     |
+| Visitors                | Present permit (QR code or number) at the gate               |
 
 ### 2.3 High-Level Workflow
 
@@ -425,6 +425,6 @@ Mrs. Adeola's in-app notification:
 
 **Key principle (from stakeholder brief):**
 
-> _Simple for the resident. Fast for the guard. Controlled by the administrator. Secure for the estate. Affordable to start. Scalable for future use._
+> _Simple for the resident. Fast for the guard. Controlled by the administrator. Secure for the NAF Base. Affordable to start. Scalable for future use._
 
 The resident SHALL create a permit in under 1 minute. The guard SHALL verify and admit a visitor in a few seconds.
