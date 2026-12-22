@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 
+export const maxDuration = 300;
+
 type RowResult = { row: number; name: string; error: string };
 
 export async function POST(req: Request) {
@@ -125,10 +127,10 @@ export async function POST(req: Request) {
     const tempPassword = serviceNumber ? serviceNumber : email.split("@")[0];
 
     try {
-      const user = await prisma.user.create({
+      await prisma.user.create({
         data: {
           email: email || null,
-          passwordHash: await bcrypt.hash(tempPassword, 12),
+          passwordHash: await bcrypt.hash(tempPassword, 8),
           role: "RESIDENT",
           fullName,
           userType: userType as "PERSONNEL" | "CIVILIAN",
@@ -143,14 +145,6 @@ export async function POST(req: Request) {
         login: serviceNumber || email,
         tempPassword,
       });
-      await prisma.auditLog.create({
-        data: {
-          userId: u.id,
-          action: "BULK_CREATE_USERS",
-          targetType: "User",
-          targetId: user.id,
-        },
-      });
     } catch (e: any) {
       const isUnique = e?.code === "P2002";
       const field = e?.meta?.target?.[0];
@@ -164,6 +158,18 @@ export async function POST(req: Request) {
           : "Database error  skipped",
       });
     }
+  }
+
+  if (created.length > 0) {
+    await prisma.auditLog.create({
+      data: {
+        userId: u.id,
+        action: "BULK_CREATE_USERS",
+        targetType: "User",
+        targetId: u.id,
+        metadata: { count: created.length, skipped: failed.length },
+      },
+    });
   }
 
   return NextResponse.json({
