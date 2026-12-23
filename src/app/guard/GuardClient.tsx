@@ -424,6 +424,17 @@ export default function GuardClient({
         body: JSON.stringify({ token: value }),
       });
       const data: VerifyResult = await r.json();
+
+      // Service worker returns code:"OFFLINE" (503) when it has no cached
+      // verify result. Fall through to IndexedDB before showing NO CONNECTION.
+      if (data.code === "OFFLINE") {
+        const cached = await getCachedPermit(value).catch(() => null);
+        if (cached) {
+          setResult(buildResultFromCache(cached));
+          return;
+        }
+      }
+
       setResult(data);
 
       // Cache the live result for offline use
