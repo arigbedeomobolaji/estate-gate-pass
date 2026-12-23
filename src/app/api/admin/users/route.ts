@@ -2,6 +2,11 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSession } from "@/lib/auth";
 
+const batchAssignSchema = z.object({
+  userIds: z.array(z.string()).min(1),
+  houseNumber: z.string().min(1).max(60),
+});
+
 const createSchema = z.object({
   fullName: z.string().min(2).max(120),
   email: z.string().email().optional().or(z.literal("")),
@@ -145,6 +150,49 @@ export async function POST(req: Request) {
     }
     return NextResponse.json(
       { error: e instanceof Error ? e.message : "Unable to create user" },
+      { status: 400 }
+    );
+  }
+}
+
+export async function PATCH(req: Request) {
+  const u = await getSession();
+  if (!u || u.role !== "ADMIN")
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
+  try {
+    const { userIds, houseNumber } = batchAssignSchema.parse(await req.json());
+    const { prisma } = await import("@/lib/prisma");
+
+    await prisma.resident.updateMany({
+      where: { user: { id: { in: userIds }, role: "RESIDENT" } },
+      data: { houseNumber },
+    });
+
+    await prisma.auditLog.create({
+      data: {
+        userId: u.id,
+        action: "UPDATE_RESIDENT",
+        targetType: "User",
+        targetId: userIds[0],
+        metadata: { batch: true, count: userIds.length, houseNumber },
+      },
+    });
+
+    const updated = await prisma.user.findMany({
+      where: { id: { in: userIds } },
+      select: {
+        id: true, email: true, fullName: true, role: true, userType: true,
+        serviceNumber: true, mustChangePassword: true, active: true, createdAt: true,
+        resident: { select: { id: true, houseNumber: true, phone: true } },
+        guard: { select: { id: true, assignedGateId: true, assignedGate: { select: { name: true } } } },
+      },
+    });
+
+    return NextResponse.json({ ok: true, updated });
+  } catch (e: any) {
+    return NextResponse.json(
+      { error: e instanceof Error ? e.message : "Batch update failed" },
       { status: 400 }
     );
   }

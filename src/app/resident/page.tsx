@@ -21,7 +21,7 @@ export default async function Resident() {
   return (
     <AppShell user={u} title="Dashboard">
       <PageHeader
-        title={`Welcome, ${u.fullName.split(' ')[0]}`}
+        title={`Welcome, ${u.fullName}`}
         description={u.resident?.houseNumber ? `House ${u.resident.houseNumber}` : 'Resident Dashboard'}
         action={
           <Button variant="navy" asChild>
