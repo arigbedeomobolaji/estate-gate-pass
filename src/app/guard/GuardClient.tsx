@@ -29,8 +29,19 @@ import {
   Search,
   WifiOff,
   User,
+  RefreshCw,
 } from "lucide-react";
-import { permitDisplayStatus } from "@/lib/permit-utils";
+import { permitDisplayStatus, validTimeWindow } from "@/lib/permit-utils";
+import {
+  cachePermit,
+  cachePermits,
+  getCachedPermit,
+  queueAction,
+  getPendingQueue,
+  removeFromQueue,
+  pruneOldPermits,
+  type CachedPermit,
+} from "@/lib/gate-offline";
 
 type Gate = { id: string; name: string };
 type VerifyResult = {
@@ -191,6 +202,51 @@ const VARIANT_STYLES = {
   },
 };
 
+function buildResultFromCache(cp: CachedPermit): VerifyResult {
+  const code =
+    cp.permitStatus === "CANCELLED"
+      ? "CANCELLED"
+      : validTimeWindow(
+          cp.visitDate,
+          cp.startTime,
+          cp.endTime,
+          new Date(),
+          cp.visitEndDate ?? undefined
+        );
+  const used =
+    cp.visitStatus === "INSIDE" || cp.visitStatus === "EXITED";
+  const overstaying = cp.visitStatus === "INSIDE" && code === "EXPIRED";
+  const finalCode = used
+    ? cp.visitStatus === "INSIDE"
+      ? "INSIDE"
+      : "ALREADY_USED"
+    : code;
+  return {
+    ok: code === "VALID" && !used,
+    code: finalCode,
+    overstaying,
+    _cached: true,
+    _cacheAgeSeconds: (Date.now() - cp.cachedAt) / 1000,
+    permit: {
+      id: cp.permitId,
+      permitNumber: cp.token,
+      purpose: cp.purpose,
+      visitDate: cp.visitDate,
+      visitEndDate: cp.visitEndDate,
+      startTime: cp.startTime,
+      endTime: cp.endTime,
+      vehicleRegistration: cp.vehicleRegistration,
+      vehicleType: cp.vehicleType,
+      visitorPhotoUrl: cp.visitorPhotoUrl,
+      visitor: cp.visitor,
+      resident: cp.resident,
+      visit: cp.visitStatus
+        ? { status: cp.visitStatus, entryAt: cp.entryAt, exitAt: cp.exitAt }
+        : null,
+    },
+  };
+}
+
 export default function GuardClient({
   gateId: assignedGateId,
   gateName: guardName,
@@ -203,17 +259,18 @@ export default function GuardClient({
   const [gates, setGates] = useState<Gate[]>([]);
   const [gateId, setGateId] = useState("");
 
-  // Stats
   const [stats, setStats] = useState<GuardStats | null>(null);
 
-  // Deny dialog
+  // Offline queue
+  const [queueCount, setQueueCount] = useState(0);
+  const [isSyncing, setIsSyncing] = useState(false);
+
   const [denyOpen, setDenyOpen] = useState(false);
   const [denyReason, setDenyReason] = useState("");
   const [denyBusy, setDenyBusy] = useState(false);
 
   const primaryBtnRef = useRef<HTMLButtonElement>(null);
 
-  // Visitor permit search
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
   const [searchFilter, setSearchFilter] = useState<
@@ -222,7 +279,6 @@ export default function GuardClient({
   const [searchBusy, setSearchBusy] = useState(false);
   const [searchError, setSearchError] = useState("");
 
-  // Clearance list (dependents)
   const [clQuery, setClQuery] = useState("");
   const [clResults, setClResults] = useState<DepResult[]>([]);
   const [clBusy, setClBusy] = useState(false);
@@ -250,6 +306,75 @@ export default function GuardClient({
     }
   }
 
+  async function refreshQueueCount() {
+    const q = await getPendingQueue().catch(() => []);
+    setQueueCount(q.length);
+  }
+
+  // Ref so the online event listener always calls the latest version
+  const flushRef = useRef<(() => Promise<void>) | undefined>(undefined);
+
+  async function flushQueue() {
+    if (isSyncing) return;
+    setIsSyncing(true);
+    const actions = await getPendingQueue().catch(() => []);
+    let synced = 0;
+    let discarded = 0;
+
+    for (const action of actions) {
+      try {
+        let url = "";
+        let body: object = {};
+        if (action.type === "entry") {
+          url = "/api/visits/entry";
+          body = { permitId: action.permitId, token: action.token, gateId: action.gateId };
+        } else if (action.type === "exit") {
+          url = "/api/visits/exit";
+          body = { permitId: action.permitId, gateId: action.gateId };
+        } else {
+          url = "/api/visits/deny";
+          body = { permitId: action.permitId, gateId: action.gateId, reason: action.reason };
+        }
+        const r = await fetch(url, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        if (r.ok) {
+          await removeFromQueue(action.id!).catch(() => {});
+          synced++;
+        } else if (r.status === 409 || r.status === 404) {
+          // Already processed or permit not found — remove from queue silently
+          await removeFromQueue(action.id!).catch(() => {});
+          discarded++;
+        }
+        // Other status codes: leave in queue (transient server error)
+      } catch {
+        break; // Network still down — stop trying
+      }
+    }
+
+    setIsSyncing(false);
+    await refreshQueueCount();
+    if (synced > 0) {
+      toast.success(
+        `${synced} queued action${synced !== 1 ? "s" : ""} synced successfully.`
+      );
+      loadStats();
+    }
+    if (discarded > 0) {
+      toast.info(
+        `${discarded} action${discarded !== 1 ? "s" : ""} removed (permit already used or expired).`
+      );
+    }
+  }
+
+  // Keep ref up-to-date every render
+  useEffect(() => {
+    flushRef.current = flushQueue;
+  });
+
+  // Initial setup: gates, stats, permit cache, queue count
   useEffect(() => {
     fetch("/api/gates")
       .then((r) => r.json())
@@ -262,7 +387,33 @@ export default function GuardClient({
         setGateId(preferred?.id ?? list[0]?.id ?? "");
       });
     loadStats();
+
+    // Seed the offline permit cache
+    pruneOldPermits().catch(() => {});
+    fetch("/api/guard/cache-permits")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.permits?.length) {
+          return cachePermits(d.permits as CachedPermit[]);
+        }
+      })
+      .catch(() => {});
+
+    // Load initial queue count
+    refreshQueueCount();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [assignedGateId]);
+
+  // Flush queued actions when connection returns
+  useEffect(() => {
+    function handleOnline() {
+      flushRef.current?.();
+      loadStats();
+    }
+    window.addEventListener("online", handleOnline);
+    return () => window.removeEventListener("online", handleOnline);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function verifyToken(value: string) {
     setResult(null);
@@ -272,75 +423,155 @@ export default function GuardClient({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ token: value }),
       });
-      setResult(await r.json());
+      const data: VerifyResult = await r.json();
+      setResult(data);
+
+      // Cache the live result for offline use
+      if (data.permit) {
+        const p = data.permit;
+        cachePermit({
+          token: value,
+          permitId: p.id,
+          visitDate: p.visitDate,
+          visitEndDate: p.visitEndDate ?? null,
+          startTime: p.startTime,
+          endTime: p.endTime,
+          permitStatus: data.code === "CANCELLED" ? "CANCELLED" : "APPROVED",
+          purpose: p.purpose,
+          vehicleRegistration: p.vehicleRegistration ?? null,
+          vehicleType: p.vehicleType ?? null,
+          visitorPhotoUrl: p.visitorPhotoUrl ?? null,
+          visitor: p.visitor,
+          resident: p.resident,
+          visitStatus: p.visit?.status ?? null,
+          entryAt: p.visit?.entryAt ? String(p.visit.entryAt) : null,
+          exitAt: p.visit?.exitAt ? String(p.visit.exitAt) : null,
+          cachedAt: Date.now(),
+        }).catch(() => {});
+      }
     } catch {
-      setResult({ ok: false, code: "OFFLINE" });
+      // Network unavailable — try offline cache
+      const cached = await getCachedPermit(value).catch(() => null);
+      if (cached) {
+        setResult(buildResultFromCache(cached));
+      } else {
+        setResult({ ok: false, code: "OFFLINE" });
+      }
     }
   }
 
   async function entry() {
-    const r = await fetch("/api/visits/entry", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ permitId: result!.permit!.id, token, gateId }),
-    });
-    const d = await r.json();
-    if (!r.ok || d.ok === false) {
-      toast.error(d.error || "Entry denied");
-      return;
+    try {
+      const r = await fetch("/api/visits/entry", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ permitId: result!.permit!.id, token, gateId }),
+      });
+      const d = await r.json();
+      if (!r.ok || d.ok === false) {
+        toast.error(d.error || "Entry denied");
+        return;
+      }
+      toast.success("Entry granted. Resident notified.");
+      verifyToken(token);
+      loadStats();
+    } catch {
+      await queueAction({
+        type: "entry",
+        permitId: result!.permit!.id,
+        token,
+        gateId,
+        queuedAt: Date.now(),
+      }).catch(() => {});
+      setQueueCount((c) => c + 1);
+      toast.warning("No network — entry queued and will sync automatically.");
+      // Optimistic IDB update: prevent double-entry if permit re-scanned offline
+      const cp = await getCachedPermit(token).catch(() => null);
+      if (cp) {
+        cachePermit({
+          ...cp,
+          visitStatus: "INSIDE",
+          entryAt: new Date().toISOString(),
+        }).catch(() => {});
+      }
     }
-    toast.success("Entry granted. Resident notified.");
-    verifyToken(token);
-    loadStats();
   }
 
   async function exit() {
-    const r = await fetch("/api/visits/exit", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ permitId: result!.permit!.id, gateId }),
-    });
-    const d = await r.json();
-    if (r.ok && d.ok) toast.success("Exit recorded");
-    else toast.error(d.error || "Unable to record exit");
-    verifyToken(token);
-    loadStats();
+    try {
+      const r = await fetch("/api/visits/exit", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ permitId: result!.permit!.id, gateId }),
+      });
+      const d = await r.json();
+      if (r.ok && d.ok) toast.success("Exit recorded");
+      else toast.error(d.error || "Unable to record exit");
+      verifyToken(token);
+      loadStats();
+    } catch {
+      await queueAction({
+        type: "exit",
+        permitId: result!.permit!.id,
+        token,
+        gateId,
+        queuedAt: Date.now(),
+      }).catch(() => {});
+      setQueueCount((c) => c + 1);
+      toast.warning("No network — exit queued and will sync automatically.");
+      const cp = await getCachedPermit(token).catch(() => null);
+      if (cp) {
+        cachePermit({
+          ...cp,
+          visitStatus: "EXITED",
+          exitAt: new Date().toISOString(),
+        }).catch(() => {});
+      }
+    }
   }
 
   async function depEntry() {
     const dep = result?.dependent;
     if (!dep) return;
-    const r = await fetch(`/api/guard/dependents/${dep.id}`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ action: "entry", gateId }),
-    });
-    const d = await r.json();
-    if (!r.ok) {
-      toast.error(d.error || "Entry failed");
-      return;
+    try {
+      const r = await fetch(`/api/guard/dependents/${dep.id}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "entry", gateId }),
+      });
+      const d = await r.json();
+      if (!r.ok) {
+        toast.error(d.error || "Entry failed");
+        return;
+      }
+      toast.success("Entry logged. Resident notified.");
+      verifyToken(token);
+      loadStats();
+    } catch {
+      toast.error("No network — dependent passes cannot be recorded offline.");
     }
-    toast.success("Entry logged. Resident notified.");
-    verifyToken(token);
-    loadStats();
   }
 
   async function depExit() {
     const dep = result?.dependent;
     if (!dep) return;
-    const r = await fetch(`/api/guard/dependents/${dep.id}`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ action: "exit", gateId }),
-    });
-    const d = await r.json();
-    if (!r.ok) {
-      toast.error(d.error || "Exit failed");
-      return;
+    try {
+      const r = await fetch(`/api/guard/dependents/${dep.id}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "exit", gateId }),
+      });
+      const d = await r.json();
+      if (!r.ok) {
+        toast.error(d.error || "Exit failed");
+        return;
+      }
+      toast.success("Exit recorded");
+      verifyToken(token);
+      loadStats();
+    } catch {
+      toast.error("No network — dependent passes cannot be recorded offline.");
     }
-    toast.success("Exit recorded");
-    verifyToken(token);
-    loadStats();
   }
 
   async function confirmDeny() {
@@ -350,25 +581,45 @@ export default function GuardClient({
       return;
     }
     setDenyBusy(true);
-    const r = await fetch("/api/visits/deny", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
+    try {
+      const r = await fetch("/api/visits/deny", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          permitId: result.permit.id,
+          gateId,
+          reason: denyReason.trim(),
+        }),
+      });
+      const d = await r.json();
+      setDenyBusy(false);
+      if (r.ok && d.ok) {
+        toast.success("Entry denied. Reason recorded.");
+        setDenyOpen(false);
+        setDenyReason("");
+        verifyToken(token);
+        loadStats();
+      } else {
+        toast.error(d.error || "Failed to record denial");
+      }
+    } catch {
+      setDenyBusy(false);
+      await queueAction({
+        type: "deny",
         permitId: result.permit.id,
+        token,
         gateId,
         reason: denyReason.trim(),
-      }),
-    });
-    const d = await r.json();
-    setDenyBusy(false);
-    if (r.ok && d.ok) {
-      toast.success("Entry denied. Reason recorded.");
+        queuedAt: Date.now(),
+      }).catch(() => {});
+      setQueueCount((c) => c + 1);
       setDenyOpen(false);
       setDenyReason("");
-      verifyToken(token);
-      loadStats();
-    } else {
-      toast.error(d.error || "Failed to record denial");
+      toast.warning("No network — denial queued and will sync automatically.");
+      const cp = await getCachedPermit(token).catch(() => null);
+      if (cp) {
+        cachePermit({ ...cp, visitStatus: "DENIED" }).catch(() => {});
+      }
     }
   }
 
@@ -432,7 +683,6 @@ export default function GuardClient({
     toast.success(
       action === "entry" ? "Entry logged. Resident notified." : "Exit recorded."
     );
-    // Refresh the result in place
     setClResults((prev) =>
       prev.map((dep2) => {
         if (dep2.id !== dep.id) return dep2;
@@ -467,7 +717,7 @@ export default function GuardClient({
 
   return (
     <div className="max-w-2xl mx-auto flex flex-col gap-5">
-      {/* Stats  4 cards */}
+      {/* Stats 4 cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <Card>
           <CardContent className="py-4">
@@ -584,6 +834,37 @@ export default function GuardClient({
         </div>
       </div>
 
+      {/* Offline action queue banner */}
+      {queueCount > 0 && (
+        <div
+          className="rounded-xl px-4 py-3 flex items-center justify-between gap-3 text-sm font-semibold"
+          style={{
+            background: "oklch(0.69 0.155 73 / 0.08)",
+            border: "1px solid oklch(0.69 0.155 73 / 0.25)",
+            color: "oklch(0.44 0.13 73)",
+          }}
+        >
+          <span className="flex items-center gap-2">
+            <WifiOff size={15} className="shrink-0" />
+            {queueCount} action{queueCount !== 1 ? "s" : ""} queued — will
+            sync when back online
+          </span>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={flushQueue}
+            disabled={isSyncing}
+            style={{ flexShrink: 0 }}
+          >
+            <RefreshCw
+              size={13}
+              className={isSyncing ? "animate-spin" : ""}
+            />
+            {isSyncing ? "Syncing…" : "Sync now"}
+          </Button>
+        </div>
+      )}
+
       {/* Verification panel */}
       <Card>
         <CardHeader>
@@ -680,14 +961,14 @@ export default function GuardClient({
             >
               <WifiOff size={15} className="shrink-0 mt-0.5" />
               <span>
-                <strong>No network.</strong> Showing cached result from{" "}
+                <strong>Offline.</strong> Showing cached result from{" "}
                 {Math.round((result._cacheAgeSeconds ?? 0) / 60) < 1
                   ? "less than a minute"
                   : `${Math.round(
                       (result._cacheAgeSeconds ?? 0) / 60
                     )} min`}{" "}
-                ago. Entry and exit cannot be recorded until the connection is
-                restored.
+                ago. Actions are queued and will sync when the connection
+                returns.
               </span>
             </div>
           )}
@@ -775,7 +1056,7 @@ export default function GuardClient({
               )}
 
               <div className="flex flex-col gap-2 mt-2">
-                {/* NOT_YET_VALID callout */}
+                {/* NOT_YET_VALID callout — only shown when live */}
                 {result.code === "NOT_YET_VALID" && !result._cached && (
                   <div
                     className="rounded-xl px-4 py-3 text-sm flex items-start gap-2"
@@ -793,46 +1074,54 @@ export default function GuardClient({
                   </div>
                 )}
 
-                {/* Primary CTA: Grant Entry */}
-                {(result.ok || result.code === "NOT_YET_VALID") &&
-                  !result._cached && (
-                    <button
-                      ref={primaryBtnRef}
-                      onClick={entry}
-                      className="w-full rounded-xl py-4 text-base font-bold flex items-center justify-center gap-2.5 active:opacity-80 transition-opacity"
-                      style={{
-                        background:
-                          result.code === "NOT_YET_VALID"
-                            ? "oklch(0.62 0.155 73)"
-                            : "var(--afit-navy)",
-                        color: "white",
-                      }}
-                    >
-                      <LogIn size={18} />
-                      {result.code === "NOT_YET_VALID"
-                        ? "Override & Grant Entry"
-                        : "Grant Entry"}
-                    </button>
-                  )}
+                {/* Grant Entry — available online and offline (queued when offline) */}
+                {(result.ok || result.code === "NOT_YET_VALID") && (
+                  <button
+                    ref={primaryBtnRef}
+                    onClick={entry}
+                    className="w-full rounded-xl py-4 text-base font-bold flex items-center justify-center gap-2.5 active:opacity-80 transition-opacity"
+                    style={{
+                      background:
+                        result.code === "NOT_YET_VALID"
+                          ? "oklch(0.62 0.155 73)"
+                          : "var(--afit-navy)",
+                      color: "white",
+                    }}
+                  >
+                    <LogIn size={18} />
+                    {result.code === "NOT_YET_VALID"
+                      ? "Override & Grant Entry"
+                      : "Grant Entry"}
+                    {result._cached && (
+                      <span className="text-xs font-normal opacity-75 ml-1">
+                        (queued)
+                      </span>
+                    )}
+                  </button>
+                )}
 
-                {/* Secondary: Deny */}
-                {(result.ok || result.code === "NOT_YET_VALID") &&
-                  !result._cached && (
-                    <button
-                      onClick={() => setDenyOpen(true)}
-                      className="w-full text-sm font-semibold py-2 rounded-xl transition-colors"
-                      style={{ color: "oklch(0.42 0.18 27)" }}
-                    >
-                      <XCircle
-                        size={13}
-                        className="inline mr-1.5 align-middle"
-                      />
-                      Deny entry
-                    </button>
-                  )}
+                {/* Deny entry — available online and offline (queued when offline) */}
+                {(result.ok || result.code === "NOT_YET_VALID") && (
+                  <button
+                    onClick={() => setDenyOpen(true)}
+                    className="w-full text-sm font-semibold py-2 rounded-xl transition-colors"
+                    style={{ color: "oklch(0.42 0.18 27)" }}
+                  >
+                    <XCircle
+                      size={13}
+                      className="inline mr-1.5 align-middle"
+                    />
+                    Deny entry
+                    {result._cached && (
+                      <span className="text-xs font-normal opacity-75 ml-1">
+                        (queued)
+                      </span>
+                    )}
+                  </button>
+                )}
 
                 {/* Overstay warning */}
-                {result.overstaying && !result._cached && (
+                {result.overstaying && (
                   <div
                     className="rounded-xl px-4 py-3 text-sm flex items-start gap-2"
                     style={{
@@ -849,11 +1138,10 @@ export default function GuardClient({
                   </div>
                 )}
 
-                {/* Mark Exit */}
+                {/* Mark Exit — available online and offline (queued when offline) */}
                 {!result.ok &&
                   result.code !== "NOT_YET_VALID" &&
-                  p.visit?.status === "INSIDE" &&
-                  !result._cached && (
+                  p.visit?.status === "INSIDE" && (
                     <button
                       ref={primaryBtnRef}
                       onClick={exit}
@@ -865,19 +1153,13 @@ export default function GuardClient({
                     >
                       <LogOut size={18} />
                       Mark Exit
+                      {result._cached && (
+                        <span className="text-xs font-normal opacity-75 ml-1">
+                          (queued)
+                        </span>
+                      )}
                     </button>
                   )}
-
-                {/* Offline */}
-                {result._cached && (
-                  <p
-                    className="text-xs font-semibold text-center py-2"
-                    style={{ color: "oklch(0.46 0.14 73)" }}
-                  >
-                    <WifiOff size={12} className="inline mr-1" />
-                    Reconnect to record entry or exit
-                  </p>
-                )}
               </div>
             </>
           )}
@@ -991,7 +1273,7 @@ export default function GuardClient({
                     style={{ color: "oklch(0.46 0.14 73)" }}
                   >
                     <WifiOff size={12} className="inline mr-1" />
-                    Reconnect to record entry or exit
+                    Reconnect to record dependent entry or exit
                   </p>
                 )}
               </div>
