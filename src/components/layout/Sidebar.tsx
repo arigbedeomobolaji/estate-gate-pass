@@ -34,7 +34,7 @@ function getNavItems(role: string): { section: string; items: NavItem[] }[] {
       { href: '/admin/audit', label: 'Audit Log', icon: <ClipboardList size={16} /> },
       { href: '/admin/rules', label: 'Permit Rules', icon: <Settings size={16} /> },
       { href: '/admin/settings', label: 'System Settings', icon: <SlidersHorizontal size={16} /> },
-      { href: '/api/admin/guide', label: 'Documentation', icon: <BookOpen size={16} />, external: true },
+      { href: '/admin/guide', label: 'Documentation', icon: <BookOpen size={16} /> },
     ],
   }];
 }

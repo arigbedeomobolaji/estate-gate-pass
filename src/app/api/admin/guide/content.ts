@@ -268,13 +268,20 @@ export const guideHtml = `<!DOCTYPE html>
 </ol>
 
 <h3>1.2 Create a single CIVILIAN account</h3>
+<p><strong>Email is required for CIVILIAN.</strong> The temp password is the part of the email before <code>@</code>.</p>
 <ol>
   <li>Still as admin &rarr; <strong>Create Account</strong></li>
   <li>Fill in: Full name: <code>Ngozi Eze</code> &middot; Email: <code>ngozi.eze@naftest.com</code> &middot; User type: <code>Civilian</code> &middot; House: <code>Block H, Flat 05</code> &middot; Phone: <code>08099990002</code></li>
   <li>&#x2705; No service number field visible for Civilian type</li>
-  <li>Click <strong>Create account</strong> &rarr; &#x2705; Credentials banner appears</li>
+  <li>Click <strong>Create account</strong> &rarr; &#x2705; Credentials banner appears with temp password <code>ngozi.eze</code></li>
   <li>Log in as Ngozi in Incognito &rarr; &#x2705; forced password change appears</li>
 </ol>
+
+<blockquote>
+  <p><strong>Temp password summary:</strong><br/>
+  &bull; <strong>PERSONNEL</strong>: temp password = service number (e.g. <code>NAF/99001</code>). Login uses service number, not email.<br/>
+  &bull; <strong>CIVILIAN</strong>: temp password = email prefix before <code>@</code> (e.g. email <code>ngozi.eze@naftest.com</code> &rarr; password <code>ngozi.eze</code>). Login uses email.</p>
+</blockquote>
 
 <h3>1.3 Bulk import (2 Personnel + 1 Civilian) <span class="new-badge">updated</span></h3>
 <ol>
@@ -672,6 +679,35 @@ export const guideHtml = `<!DOCTYPE html>
 </ol>
 <blockquote><p><strong>Previous bug (now fixed):</strong> The offline banner was falsely triggering on mobile PWA even with a live connection. It now only activates on a real <code>offline</code> browser event.</p></blockquote>
 
+<h3>6.4 Offline gate scanning <span class="new-badge">new</span></h3>
+<p>Gate devices can verify permits and queue entry/exit/denial actions while offline. Actions sync automatically when the connection returns.</p>
+
+<div class="step-block">
+  <strong>How it works</strong>
+  <ol>
+    <li>When the gate screen loads (while online), the app silently downloads today's and tomorrow's approved permits into the device's local storage (IndexedDB). This takes a second in the background.</li>
+    <li>If the network drops, scanning a permit number still shows the permit details with a yellow <strong>CACHED</strong> badge and an amber offline notice.</li>
+    <li><strong>Grant Entry</strong>, <strong>Mark Exit</strong>, and <strong>Deny Entry</strong> all still work offline &mdash; actions are queued and show <code>(queued)</code> next to the button label.</li>
+    <li>An amber banner at the top shows the queue count: <em>"2 actions queued &mdash; will sync when back online."</em></li>
+    <li>When the connection returns, the queue flushes automatically. A <strong>Sync now</strong> button is also available for manual flush.</li>
+  </ol>
+</div>
+
+<div class="step-block">
+  <strong>Test steps (DevTools)</strong>
+  <ol>
+    <li>Log in as the gate on the paired device &rarr; gate screen loads and seeds the permit cache</li>
+    <li>Chrome DevTools (F12) &rarr; Network &rarr; tick <strong>Offline</strong></li>
+    <li>Type today's permit number &rarr; &#x2705; CACHED badge appears &middot; permit details visible</li>
+    <li>Click <strong>Grant Entry</strong> &rarr; &#x2705; "(queued)" suffix on button &middot; amber queue banner appears</li>
+    <li>Untick Offline &rarr; &#x2705; "1 queued action synced successfully" toast fires automatically</li>
+  </ol>
+</div>
+
+<blockquote>
+  <p><strong>Limitations:</strong> The cache is seeded on page load. If the gate screen was never opened while online, there is no local cache and scans will show NO CONNECTION. Dependent clearance-list entry/exit (the bottom panel) requires a live connection and cannot be queued offline.</p>
+</blockquote>
+
 <h2><span class="sec-num">7</span> Notifications</h2>
 
 <h3>7.1 In-app notification on visitor entry</h3>
@@ -711,6 +747,11 @@ export const guideHtml = `<!DOCTYPE html>
   <li><input type="checkbox" /> <span>PERSONNEL bulk import row with blank email imports successfully (no "email required" error)</span></li>
   <li><input type="checkbox" /> <span>Resident can edit their own full name and email from My Household &rarr; Edit profile</span></li>
   <li><input type="checkbox" /> <span>PWA app icon displays "NAF" and "BASE PERMIT" text (not initials)</span></li>
+  <li><input type="checkbox" /> <span>Gate screen loads permit cache silently on first open (no visible loader)</span></li>
+  <li><input type="checkbox" /> <span>Gate can verify a permit while offline (DevTools &rarr; Offline) and sees CACHED badge</span></li>
+  <li><input type="checkbox" /> <span>Grant Entry while offline queues the action and shows amber sync banner</span></li>
+  <li><input type="checkbox" /> <span>Coming back online flushes the queue automatically with a success toast</span></li>
+  <li><input type="checkbox" /> <span>PERSONNEL temp password = service number; CIVILIAN temp password = email prefix before @</span></li>
   <li><input type="checkbox" /> <span>No red errors in browser console on any page</span></li>
 </ul>
 
@@ -735,6 +776,9 @@ export const guideHtml = `<!DOCTYPE html>
     <tr><td>"Valid email is required" when importing PERSONNEL</td><td>Leave the <code>email</code> column blank for PERSONNEL rows. Email is only required for CIVILIAN accounts.</td></tr>
     <tr><td>Bulk import takes a very long time</td><td>Import validates, hashes, and inserts in one pass; 400 rows should complete in under 15 s. If it stalls, check network connection and try a smaller batch.</td></tr>
     <tr><td>Resident name does not update after editing profile</td><td>Name in the top bar refreshes on next full page navigation. The profile card updates immediately after saving.</td></tr>
+    <tr><td>Gate scans show NO CONNECTION even when offline cache should work</td><td>The cache is seeded when the gate screen first loads online. If the gate was opened while already offline, reload the page when back online to seed the cache, then go offline again.</td></tr>
+    <tr><td>Queued actions not syncing after reconnecting</td><td>Tap <strong>Sync now</strong> on the amber banner. If still failing, check that the gate session has not expired (re-login if needed).</td></tr>
+    <tr><td>PERSONNEL can't log in after bulk import</td><td>PERSONNEL log in with their <strong>service number</strong> (not email) and their temp password, which is also their service number. They must change it on first login.</td></tr>
   </tbody>
 </table>
 
