@@ -35,6 +35,8 @@ export default async function HouseholdPage() {
         initialMembers={JSON.parse(JSON.stringify(members))}
         houseNumber={u.resident.houseNumber}
         profile={{
+          fullName: u.fullName,
+          email: u.email ?? null,
           phone: myProfile?.phone ?? '',
           maritalStatus: myProfile?.maritalStatus ?? null,
           numDependants: myProfile?.numDependants ?? null,

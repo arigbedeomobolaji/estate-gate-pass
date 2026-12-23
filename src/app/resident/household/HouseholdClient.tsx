@@ -14,6 +14,8 @@ import {
   Phone,
   Heart,
   Users,
+  User,
+  Mail,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -37,6 +39,8 @@ import {
 } from "@/components/ui/dialog";
 
 type Profile = {
+  fullName: string;
+  email: string | null;
   phone: string;
   maritalStatus: string | null;
   numDependants: number | null;
@@ -110,7 +114,7 @@ export default function HouseholdClient({
   // My Profile
   const [profile, setProfile] = useState<Profile>(initialProfile);
   const [showProfileEdit, setShowProfileEdit] = useState(false);
-  const [profileForm, setProfileForm] = useState({ phone: initialProfile.phone, maritalStatus: initialProfile.maritalStatus ?? "", numDependants: initialProfile.numDependants?.toString() ?? "" });
+  const [profileForm, setProfileForm] = useState({ fullName: initialProfile.fullName, email: initialProfile.email ?? "", phone: initialProfile.phone, maritalStatus: initialProfile.maritalStatus ?? "", numDependants: initialProfile.numDependants?.toString() ?? "" });
   const [profileBusy, setProfileBusy] = useState(false);
   const [profileError, setProfileError] = useState("");
 
@@ -145,6 +149,8 @@ export default function HouseholdClient({
       method: "PATCH",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
+        fullName: profileForm.fullName || undefined,
+        email: profileForm.email || undefined,
         phone: profileForm.phone || undefined,
         maritalStatus: profileForm.maritalStatus || null,
         numDependants: profileForm.numDependants !== "" ? parseInt(profileForm.numDependants) : null,
@@ -153,7 +159,7 @@ export default function HouseholdClient({
     const data = await res.json();
     setProfileBusy(false);
     if (!res.ok) { setProfileError(data.error || "Update failed"); return; }
-    setProfile({ phone: data.resident.phone, maritalStatus: data.resident.maritalStatus, numDependants: data.resident.numDependants });
+    setProfile({ fullName: data.user.fullName, email: data.user.email, phone: data.resident.phone, maritalStatus: data.resident.maritalStatus, numDependants: data.resident.numDependants });
     setShowProfileEdit(false);
     toast.success("Profile updated");
   }
@@ -286,12 +292,14 @@ export default function HouseholdClient({
         <CardContent className="pt-5">
           <div className="flex items-center justify-between mb-3">
             <div className="font-semibold text-sm">My Profile</div>
-            <Button variant="outline" size="xs" onClick={() => { setProfileForm({ phone: profile.phone, maritalStatus: profile.maritalStatus ?? "", numDependants: profile.numDependants?.toString() ?? "" }); setProfileError(""); setShowProfileEdit(true); }}>
+            <Button variant="outline" size="xs" onClick={() => { setProfileForm({ fullName: profile.fullName, email: profile.email ?? "", phone: profile.phone, maritalStatus: profile.maritalStatus ?? "", numDependants: profile.numDependants?.toString() ?? "" }); setProfileError(""); setShowProfileEdit(true); }}>
               <Pencil size={12} /> Edit
             </Button>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
             {[
+              { icon: <User size={13} />, label: "Full Name", value: profile.fullName || <span style={{ color: "var(--muted-foreground)", fontStyle: "italic" }}>Not set</span> },
+              { icon: <Mail size={13} />, label: "Email", value: profile.email || <span style={{ color: "var(--muted-foreground)", fontStyle: "italic" }}>Not set</span> },
               { icon: <Home size={13} />, label: "House", value: houseNumber },
               { icon: <Phone size={13} />, label: "Phone", value: profile.phone || <span style={{ color: "var(--muted-foreground)", fontStyle: "italic" }}>Not set</span> },
               { icon: <Heart size={13} />, label: "Marital Status", value: profile.maritalStatus ? MARITAL_LABELS[profile.maritalStatus] : <span style={{ color: "var(--muted-foreground)", fontStyle: "italic" }}>Not set</span> },
@@ -317,6 +325,14 @@ export default function HouseholdClient({
             <DialogDescription>Update your contact and personal details.</DialogDescription>
           </DialogHeader>
           <form onSubmit={submitProfileEdit} className="flex flex-col gap-4">
+            <div>
+              <Label>Full name *</Label>
+              <Input value={profileForm.fullName} onChange={(e) => setProfileForm(x => ({ ...x, fullName: e.target.value }))} required placeholder="Your full name" />
+            </div>
+            <div>
+              <Label>Email <span className="font-normal text-xs" style={{ color: "var(--muted-foreground)" }}>(optional)</span></Label>
+              <Input type="email" value={profileForm.email} onChange={(e) => setProfileForm(x => ({ ...x, email: e.target.value }))} placeholder="your@email.com" />
+            </div>
             <div>
               <Label>Phone</Label>
               <Input value={profileForm.phone} onChange={(e) => setProfileForm(x => ({ ...x, phone: e.target.value }))} placeholder="08030000001" />

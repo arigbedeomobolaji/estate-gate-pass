@@ -538,7 +538,7 @@ export default function AdminUsersClient({
               <p className="text-sm m-0" style={{ color: "var(--muted-foreground)" }}>
                 Upload a CSV or Excel file. Required columns:{" "}
                 <strong>fullName, houseNumber</strong>.<br />
-                <strong>email</strong> — optional for PERSONNEL (they log in with service number), required for CIVILIAN.<br />
+                <strong>email</strong>: optional for PERSONNEL (they log in with service number), required for CIVILIAN.<br />
                 Optional: <strong>phone, userType</strong> (PERSONNEL or CIVILIAN, default: PERSONNEL),{" "}
                 <strong>serviceNumber</strong> (required for PERSONNEL),{" "}
                 <strong>maritalStatus</strong> (SINGLE/MARRIED/DIVORCED/WIDOWED),{" "}
@@ -591,7 +591,7 @@ export default function AdminUsersClient({
                         Drag &amp; drop your file here
                       </p>
                       <p className="text-xs m-0" style={{ color: 'var(--muted-foreground)' }}>
-                        or click to browse — CSV or Excel (.xlsx)
+                        or click to browse: CSV or Excel (.xlsx)
                       </p>
                     </>
                   )}

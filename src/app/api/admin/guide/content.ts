@@ -215,9 +215,9 @@ export const guideHtml = `<!DOCTYPE html>
     Step-by-step scenarios for user acceptance testing. Work through each section in order; later sections depend on data created in earlier ones.
   </p>
   <div class="cover-meta">
-    <span><strong>App URL</strong>: <a href="https://NAF Base-access-v1-1.vercel.app" style="color:#93c5fd;">NAF Base-access-v1-1.vercel.app</a></span>
-    <span><strong>Delivery date</strong>: 06 Dec 2026</span>
-    <span><strong>Version</strong>: v1.1</span>
+    <span><strong>App URL</strong>: <a href="https://naf-base-permit.vercel.app" style="color:#93c5fd;">naf-base-permit.vercel.app</a></span>
+    <span><strong>Delivery date</strong>: 23 Dec 2026</span>
+    <span><strong>Version</strong>: v1.2</span>
   </div>
 </div>
 
@@ -253,13 +253,15 @@ export const guideHtml = `<!DOCTYPE html>
 <h2><span class="sec-num">1</span> Admin: Account Management</h2>
 
 <h3>1.1 Create a single PERSONNEL account</h3>
+<p><strong>Email is optional for PERSONNEL.</strong> Military personnel log in with their service number; email is only needed if you want to add one.</p>
 <ol>
   <li>Log in as <strong>admin@example.com</strong></li>
   <li>Go to <strong>Users &amp; Accounts &rarr; Create Account</strong></li>
-  <li>Fill in: Full name: <code>Bello Musa</code> &middot; Email: <code>bello.musa@naftest.com</code> &middot; Role: <code>Resident</code> &middot; User type: <code>Personnel</code> &middot; Service number: <code>NAF/99001</code> &middot; House: <code>Block G, Flat 01</code> &middot; Phone: <code>08099990001</code></li>
+  <li>Fill in: Full name: <code>Bello Musa</code> &middot; Email: <em>(leave blank)</em> &middot; Role: <code>Resident</code> &middot; User type: <code>Personnel</code> &middot; Service number: <code>NAF/99001</code> &middot; House: <code>Block G, Flat 01</code> &middot; Phone: <code>08099990001</code></li>
+  <li>&#x2705; Email field shows <strong>"(optional)"</strong> label when User type is Personnel</li>
   <li>Click <strong>Create account</strong></li>
-  <li>&#x2705; Green credentials banner appears with a temp password; copy it</li>
-  <li>Open a new Incognito tab &rarr; log in as <code>bello.musa@naftest.com</code> with that temp password</li>
+  <li>&#x2705; Green credentials banner appears; temp password = service number (<code>NAF/99001</code>)</li>
+  <li>Open a new Incognito tab &rarr; log in with service number <code>NAF/99001</code> and that temp password</li>
   <li>&#x2705; Redirected to <code>/change-password</code> (forced change screen, NOT the dashboard)</li>
   <li>Set a new password (e.g. <code>Test1234!</code>) &rarr; submit</li>
   <li>&#x2705; Redirected to resident dashboard</li>
@@ -274,14 +276,22 @@ export const guideHtml = `<!DOCTYPE html>
   <li>Log in as Ngozi in Incognito &rarr; &#x2705; forced password change appears</li>
 </ol>
 
-<h3>1.3 Bulk import (2 Personnel + 1 Civilian)</h3>
+<h3>1.3 Bulk import (2 Personnel + 1 Civilian) <span class="new-badge">updated</span></h3>
 <ol>
   <li>Admin &rarr; <strong>Users &amp; Accounts &rarr; Bulk Import</strong></li>
-  <li>Click <strong>&#x2B07; Download CSV Template</strong> &rarr; confirm headers: <code>fullName, email, houseNumber, phone, userType, serviceNumber</code></li>
-  <li>Upload <code>testing/data/bulk-import-sample.csv</code> &rarr; Click <strong>Import</strong></li>
+  <li>Click <strong>&#x2B07; Download CSV Template</strong> &rarr; confirm headers: <code>fullName, email, houseNumber, phone, userType, serviceNumber, maritalStatus, numDependants</code></li>
+  <li>&#x2705; The file picker is a <strong>drag-and-drop zone</strong>: drag a CSV or Excel file onto it, or click to browse</li>
+  <li>&#x2705; Selected file name appears inside the zone once a file is chosen</li>
+  <li>Prepare a CSV with 2 PERSONNEL rows (email column blank) and 1 CIVILIAN row (email required)</li>
+  <li>Drop or select the file &rarr; click <strong>Import</strong></li>
   <li>&#x2705; "3 accounts created" success message with all three temp passwords</li>
+  <li>&#x2705; PERSONNEL temp password = their service number; CIVILIAN temp password = email prefix</li>
   <li>&#x2705; Taiwo Adebayo, Chukwuemeka Obi, Grace Nwosu all appear in All Accounts</li>
 </ol>
+<blockquote>
+  <p><strong>Email rules for bulk import:</strong> <code>email</code> is <strong>required</strong> for CIVILIAN rows and <strong>optional</strong> for PERSONNEL rows. Rows violating this are skipped and listed in the failure report.</p>
+  <p><strong>Performance:</strong> The import validates all rows first, checks duplicates in two queries, hashes passwords in parallel, then inserts everything in a single database transaction. Batches of 400+ rows typically complete in under 15 seconds.</p>
+</blockquote>
 
 <h3>1.4 Deactivate and reactivate an account</h3>
 <ol>
@@ -625,12 +635,25 @@ export const guideHtml = `<!DOCTYPE html>
   <li>Click <strong>&hellip;</strong> &rarr; <strong>Deactivate</strong> &rarr; confirm &rarr; &#x2705; Funmi's status: Inactive &middot; login rejected</li>
 </ol>
 
+<h3>5.5 Resident updates their own profile <span class="new-badge">new</span></h3>
+<p>Residents can now edit their own full name, email address, phone number, marital status, and number of dependants directly from the <strong>My Household</strong> page.</p>
+<ol>
+  <li>Log in as <strong>resident@example.com</strong> &rarr; Sidebar &rarr; <strong>My Household</strong></li>
+  <li>&#x2705; A <strong>My Profile</strong> card is displayed with tiles showing: Name, Email, Phone, Marital Status, Dependants, and House Number</li>
+  <li>Click the <strong>Edit profile</strong> button (pencil icon) on the My Profile card</li>
+  <li>&#x2705; Edit dialog opens with fields: Full name (required), Email (optional), Phone, Marital Status, No. of Dependants</li>
+  <li>Update <strong>Full name</strong> to <code>Ibrahim Musa Updated</code> and <strong>Email</strong> to <code>ibrahim.new@naftest.com</code> &rarr; click <strong>Save changes</strong></li>
+  <li>&#x2705; Profile card updates immediately; name reflects in the top bar on next navigation</li>
+  <li>Update <strong>Phone</strong> to <code>08011112222</code> and <strong>Marital Status</strong> to <code>Married</code> &rarr; &#x2705; Saves correctly</li>
+</ol>
+
 <h2><span class="sec-num">6</span> Offline &amp; PWA</h2>
 
 <h3>6.1 Manifest and service worker</h3>
 <ol>
   <li>Chrome &rarr; DevTools (F12) &rarr; <strong>Application &rarr; Manifest</strong></li>
-  <li>&#x2705; App name, icons (192px and 512px), theme colour, display: standalone all present</li>
+  <li>&#x2705; App name: <strong>NAF Base Permit</strong> &middot; Icons (192px and 512px) &middot; Theme colour: navy &middot; Display: standalone</li>
+  <li>&#x2705; App icon shows <strong>"NAF"</strong> in large white text and <strong>"BASE PERMIT"</strong> in smaller white text on a navy background</li>
   <li>&rarr; <strong>Service Workers</strong> &rarr; &#x2705; sw.js is "activated and running"</li>
 </ol>
 
@@ -684,6 +707,10 @@ export const guideHtml = `<!DOCTYPE html>
   <li><input type="checkbox" /> <span>&hellip; (actions) dropdown works in: Admin Users, Admin Dependents, Resident Base Residents, My Household, Admin Gates</span></li>
   <li><input type="checkbox" /> <span>Revoked dependents have no &hellip; menu (no actions available)</span></li>
   <li><input type="checkbox" /> <span>Nightly cron expires active dependents past their end date at 23:59</span></li>
+  <li><input type="checkbox" /> <span>Bulk import drag-and-drop zone accepts file and shows file name before importing</span></li>
+  <li><input type="checkbox" /> <span>PERSONNEL bulk import row with blank email imports successfully (no "email required" error)</span></li>
+  <li><input type="checkbox" /> <span>Resident can edit their own full name and email from My Household &rarr; Edit profile</span></li>
+  <li><input type="checkbox" /> <span>PWA app icon displays "NAF" and "BASE PERMIT" text (not initials)</span></li>
   <li><input type="checkbox" /> <span>No red errors in browser console on any page</span></li>
 </ul>
 
@@ -705,6 +732,9 @@ export const guideHtml = `<!DOCTYPE html>
     <tr><td>Gate login rejected after Reset pairing</td><td>Expected. The previously paired device is deregistered. Open the new setup URL on the new device.</td></tr>
     <tr><td>Dependent still shows ACTIVE after end date passes</td><td>The nightly cron runs at 23:59. Trigger <code>/api/cron/expire-dependents</code> manually with CRON_SECRET to test immediately.</td></tr>
     <tr><td>Scan shows only "!" with no permit details</td><td>Ensure the gate is logged in on a paired device. Log out and log back in via gate credentials on the paired device.</td></tr>
+    <tr><td>"Valid email is required" when importing PERSONNEL</td><td>Leave the <code>email</code> column blank for PERSONNEL rows. Email is only required for CIVILIAN accounts.</td></tr>
+    <tr><td>Bulk import takes a very long time</td><td>Import validates, hashes, and inserts in one pass; 400 rows should complete in under 15 s. If it stalls, check network connection and try a smaller batch.</td></tr>
+    <tr><td>Resident name does not update after editing profile</td><td>Name in the top bar refreshes on next full page navigation. The profile card updates immediately after saving.</td></tr>
   </tbody>
 </table>
 
